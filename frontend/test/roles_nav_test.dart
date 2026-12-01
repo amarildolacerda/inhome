@@ -65,6 +65,7 @@ void main() {
       'Dossiê',
       'Desempenho',
       'Chat',
+      'Notificações',
       'Auditoria',
     ]);
     expect(find.text('Minhas Tarefas'), findsNothing);
@@ -85,6 +86,7 @@ void main() {
       'Dossiê',
       'Desempenho',
       'Chat',
+      'Notificações',
       'Auditoria',
     ]);
     expect(find.text('Finalidades'), findsNothing);
@@ -105,7 +107,7 @@ void main() {
       (tester) async {
     final labels = await openShellFor(tester, 'prestador');
 
-    expect(labels, ['Dashboard', 'Projetos', 'Minhas Tarefas', 'Chat']);
+    expect(labels, ['Dashboard', 'Projetos', 'Minhas Tarefas', 'Chat', 'Notificações']);
     expect(find.text('Auditoria'), findsNothing);
     expect(find.text('Usuários'), findsNothing);
     expect(find.text('Finalidades'), findsNothing);

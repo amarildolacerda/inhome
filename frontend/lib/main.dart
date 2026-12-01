@@ -16,6 +16,7 @@ import 'screens/chat_screen.dart';
 import 'screens/imports_screen.dart'; // 00022 E020: importação de acervo
 import 'screens/dossier_screen.dart'; // 00023 E021: dossiê do prestador
 import 'screens/provider_performance_screen.dart'; // 00026 E024: nota do prestador
+import 'screens/notifications_screen.dart'; // 00027 E025: ativação e aparelhos
 import 'services/theme_preference_store.dart';
 import 'theme/app_theme.dart';
 
@@ -435,6 +436,13 @@ class _MainShellState extends State<MainShell> {
             Icons.chat_bubble,
             ChatScreen(),
           ),
+          // [E025] ativação de push e aparelhos inscritos.
+          _NavEntry(
+            'Notificações',
+            Icons.notifications_none,
+            Icons.notifications,
+            NotificationsScreen(),
+          ),
         ];
       case 'gestor':
         return const [
@@ -496,6 +504,13 @@ class _MainShellState extends State<MainShell> {
             Icons.chat_bubble,
             ChatScreen(),
           ),
+          // [E025] ativação de push e aparelhos inscritos.
+          _NavEntry(
+            'Notificações',
+            Icons.notifications_none,
+            Icons.notifications,
+            NotificationsScreen(),
+          ),
         ];
       case 'visitante':
         // [FR-047]: o visitante só acessa as tarefas do contrato do convite;
@@ -535,6 +550,13 @@ class _MainShellState extends State<MainShell> {
             Icons.chat_bubble_outline,
             Icons.chat_bubble,
             ChatScreen(),
+          ),
+          // [E025] ativação de push e aparelhos inscritos.
+          _NavEntry(
+            'Notificações',
+            Icons.notifications_none,
+            Icons.notifications,
+            NotificationsScreen(),
           ),
         ];
     }

@@ -105,6 +105,8 @@ app.use('/api/v2/dashboard', require('./routes/dashboard'));
 // 00025 E023: régua de notificação configurável (rotas /api/v2/alerts/rules).
 app.use('/api/v2/alerts', require('./routes/notificationRules'));
 app.use('/api/v2/alerts', require('./routes/alerts'));
+// 00027 E025: chave pública VAPID e inscrições de push por domínio.
+app.use('/api/v2/push', require('./routes/push'));
 app.use('/api/v2/audits', require('./routes/audits'));
 // 00023 E021: dossiê documental do prestador (trabalhadores, documentos e
 // checklist por finalidade sob /api/v2/providers).

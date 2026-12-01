@@ -130,6 +130,15 @@ const PLATFORM_SCHEMA = [
     role TEXT NOT NULL DEFAULT 'system_admin',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  // 00027 (E025, AD-003): chaveiro do aplicativo. O par VAPID nasce na
+  // primeira leitura e fica aqui — sobrevive a reinício, sem segredo no repo
+  // nem em .env. CREATE IF NOT EXISTS cobre bancos de plataforma já abertos.
+  `CREATE TABLE IF NOT EXISTS platform_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
 
 // E011 (FR-005): single source for the users DDL — used by fresh domain
@@ -449,10 +458,24 @@ const ALERT_EVENT_CHANNELS_DDL = `CREATE TABLE IF NOT EXISTS alert_event_channel
     contract_id INTEGER NOT NULL,
     event_type TEXT NOT NULL,
     step INTEGER NOT NULL,
-    channel TEXT NOT NULL CHECK (channel IN ('in_app','email')),
+    channel TEXT NOT NULL CHECK (channel IN ('in_app','email','push')),
     status TEXT NOT NULL DEFAULT 'skipped' CHECK (status IN ('skipped','sent','failed')),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (contract_id, event_type, step, channel)
+  )`;
+
+// 00027 (E025, FR-119/FR-126): inscrição Web Push por aparelho, no banco do
+// próprio domínio — push nunca alcança usuário de outro domínio. endpoint é
+// UNIQUE (a identidade do aparelho) e re-registro do mesmo endpoint só
+// atualiza chaves e last_seen_at, preservando o id e o dono da sessão atual.
+const PUSH_SUBSCRIPTIONS_DDL = `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
 const DOMAIN_SCHEMA = [
@@ -561,6 +584,7 @@ const DOMAIN_SCHEMA = [
   NOTIFICATION_RULES_DDL,
   NOTIFICATION_RULE_STEPS_DDL,
   ALERT_EVENT_CHANNELS_DDL,
+  PUSH_SUBSCRIPTIONS_DDL,
 ];
 
 // FR-026 / HINT-005: index hot paths before paged list queries.
@@ -619,6 +643,8 @@ const DOMAIN_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_maintenance_rules_contract ON maintenance_rules(contract_id, active)',
   'CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_rule ON maintenance_occurrences(rule_id, due_date)',
   'CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_contract ON maintenance_occurrences(contract_id, due_date)',
+  // --- 00027 E025: fan-out de push por usuário (FR-120/FR-123) ---
+  'CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON push_subscriptions(user_id)',
 ];
 
 function ensureIndexes(wrapper) {
@@ -708,6 +734,34 @@ function migrateSchema(wrapper) {
          (alert_event_id, contract_id, event_type, step, channel, status)
        SELECT id, contract_id, event_type, step, 'in_app', 'sent' FROM alert_events`
     );
+  } else {
+    // 00027 (E025, AD-004): alarga o CHECK de canal para `push`. SQLite não
+    // altera CHECK, então a tabela é reconstruída no lugar pelo precedente do
+    // rebuild de E011: CREATE temporário com o DDL atual, INSERT ... SELECT
+    // com as colunas presentes, drop + rename. Linhas, ids e a UNIQUE de dedup
+    // (contract_id, event_type, step, channel) sobrevivem. A guarda lê
+    // sqlite_master e dispara uma vez por arquivo; bancos novos nascem com o
+    // CHECK atual pelo DOMAIN_SCHEMA acima.
+    const channelsSql = wrapper.get(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'alert_event_channels'"
+    )?.sql;
+    if (channelsSql && !channelsSql.includes("'push'")) {
+      const present = wrapper
+        .all('PRAGMA table_info(alert_event_channels)')
+        .map((column) => column.name);
+      const temp = 'alert_event_channels_e025';
+      wrapper.transaction((tx) => {
+        tx.run(
+          ALERT_EVENT_CHANNELS_DDL.replace(
+            'CREATE TABLE IF NOT EXISTS alert_event_channels',
+            `CREATE TABLE ${temp}`
+          )
+        );
+        tx.run(`INSERT INTO ${temp}(${present.join(', ')}) SELECT ${present.join(', ')} FROM alert_event_channels`);
+        tx.run('DROP TABLE alert_event_channels');
+        tx.run(`ALTER TABLE ${temp} RENAME TO alert_event_channels`);
+      });
+    }
   }
 
   // E011 (FR-002/FR-003): classificação corrente de tarefa executada —
@@ -1064,4 +1118,5 @@ module.exports = {
   NOTIFICATION_RULES_DDL,
   NOTIFICATION_RULE_STEPS_DDL,
   ALERT_EVENT_CHANNELS_DDL,
+  PUSH_SUBSCRIPTIONS_DDL,
 };

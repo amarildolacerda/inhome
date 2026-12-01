@@ -144,6 +144,18 @@ jcount_true() { # array_key bool_key -> rows where the key is strictly true
   ' "$RESP_FILE" "$1" "$2"
 }
 
+jlen() { # array_key -> number of elements in that array
+  node -e '
+    const fs = require("fs");
+    let rows = [];
+    try {
+      const doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      rows = doc[process.argv[2]] || [];
+    } catch (_) { rows = []; }
+    process.stdout.write(String(Array.isArray(rows) ? rows.length : 0));
+  ' "$RESP_FILE" "$1"
+}
+
 # --- start server -----------------------------------------------------------
 export DATA_DIR
 export PORT
@@ -891,6 +903,74 @@ check_val "regularização remove os alertas" "0" "$(printf '%s' "$BODY" | node 
 
 api DELETE "/api/v2/providers/requirements/$E021_REQ_ID" "" "$ADMIN_TOKEN"
 check_http "DELETE /api/v2/providers/requirements/:id" 200
+
+# --- 25. Push: aparelhos e canal do app (00027 / E025) ----------------------
+echo ""
+echo "=== 25. Push (00027 / E025) ==="
+
+# FR-119: chave pública VAPID servida pelo app (base64url, 87 caracteres).
+api GET /api/v2/push/public-key "" "$ADMIN_TOKEN"
+check_http "GET /api/v2/push/public-key" 200
+PUSH_PK="$(jget publicKey)"
+check_nonempty "chave pública VAPID" "$PUSH_PK"
+check_val "chave pública em base64url (87 chars)" "87" "${#PUSH_PK}"
+api GET /api/v2/push/public-key "" "$ADMIN_TOKEN"
+check_val "chave pública estável entre leituras" "$PUSH_PK" "$(jget publicKey)"
+
+# FR-119/FR-126: o dono registra, lista e remove o próprio aparelho.
+PUSH_ENDPOINT='https://fcm.googleapis.com/fcm/send/smoke-00027'
+PUSH_KEYS='{"p256dh":"BMsmokep256dhvalue0000000000000000000000","auth":"BMsmokeauthvalue0000000000000000"}'
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}" "$ADMIN_TOKEN"
+check_http "POST /api/v2/push/subscriptions" 201
+PUSH_SUB_ID="$(jget subscription.id)"
+check_nonempty "inscrição gravada" "$PUSH_SUB_ID"
+
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_http "GET /api/v2/push/subscriptions" 200
+check_val "dono lista o próprio aparelho" "1" "$(jlen subscriptions)"
+
+# mesmo endpoint re-registrado não duplica (upsert preserva o id)
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}" "$ADMIN_TOKEN"
+check_http "POST /subscriptions (mesmo endpoint)" 201
+check_val "upsert preserva o id do aparelho" "$PUSH_SUB_ID" "$(jget subscription.id)"
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "aparelho não duplica" "1" "$(jlen subscriptions)"
+
+# domínio 2 nunca enxerga o aparelho do domínio 1 (banco por domínio)
+api GET /api/v2/push/subscriptions "" "$ADMIN2_TOKEN"
+check_http "GET /subscriptions (domínio 2)" 200
+check_val "domínio 2 não vê aparelho alheio" "0" "$(jlen subscriptions)"
+
+# payload inválido => 400 com code estável, sem escrita
+api POST /api/v2/push/subscriptions '{"endpoint":"http://insecure.example/push","keys":{"p256dh":"aaaaaaaaaaaa","auth":"bbbbbbbbbbbb"}}' "$ADMIN_TOKEN"
+check_http "POST /subscriptions (endpoint http)" 400
+check_val "code PUSH_ENDPOINT_INVALID" "PUSH_ENDPOINT_INVALID" "$(jget code)"
+api POST /api/v2/push/subscriptions '{"endpoint":"https://fcm.googleapis.com/fcm/send/sem-chaves","keys":{}}' "$ADMIN_TOKEN"
+check_http "POST /subscriptions (sem keys)" 400
+check_val "code PUSH_KEYS_INVALID" "PUSH_KEYS_INVALID" "$(jget code)"
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "400 não grava aparelho" "1" "$(jlen subscriptions)"
+
+# guards: sessão exigida e matriz de papéis da tela Notificações (AD-008)
+api GET /api/v2/push/public-key
+check_http "GET /push/public-key (sem token)" 401
+api GET /api/v2/push/public-key "" "$SYS_TOKEN"
+check_http "GET /push/public-key (system_admin)" 403
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}"
+check_http "POST /subscriptions (sem token)" 401
+api GET /api/v2/push/subscriptions "" "$SYS_TOKEN"
+check_http "GET /subscriptions (system_admin)" 403
+
+# FR-126: aparelho alheio responde 404; o dono remove com 204
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$USER_TOKEN"
+check_http "DELETE /subscriptions (outro usuário)" 404
+check_val "code PUSH_SUBSCRIPTION_NOT_FOUND" "PUSH_SUBSCRIPTION_NOT_FOUND" "$(jget code)"
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$ADMIN_TOKEN"
+check_http "DELETE /subscriptions (dono)" 204
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "aparelho removido" "0" "$(jlen subscriptions)"
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$ADMIN_TOKEN"
+check_http "DELETE /subscriptions (removido de novo)" 404
 
 # --- summary ----------------------------------------------------------------
 echo ""

@@ -120,9 +120,9 @@ dod_source: none
 
 ### Wave 16 — App próprio do prestador
 
-> Revisão de `PDD-008` em 2026-11-25: em vez de integração com WhatsApp, o usuário escolheu um app próprio que carrega o app web e recebe mensagens; mobile (R6) entra como épica P2. Reajuste automático permanece fora. Escopo mínimo: WebView autenticada, notificações de atribuições e acesso aos documentos públicos das atribuições; Android primeiro.
+> Revisão de `PDD-008` em 2026-11-25: em vez de integração com WhatsApp, o usuário escolheu um app próprio que carrega o app web e recebe mensagens; mobile (R6) entra como épica P2. Reajuste automático permanece fora. Na Clarify de 2026-11-26 a forma do app virou PWA instalável com Web Push VAPID próprio — sem Android SDK no ambiente, então Android nativo, WebView e FCM ficaram fora — e o escopo clarificado está na feature workspace `00027-app-proprio-do-prestador`.
 
-- [ ] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — web app embutido, mensagens e notificações [→ Details](plan/E025.md)
+- [ ] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
 
 ## Dependency Diagram
 

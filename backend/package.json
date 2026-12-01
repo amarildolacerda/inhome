@@ -15,7 +15,8 @@
     "express": "^4.21.0",
     "jsonwebtoken": "^9.0.2",
     "socket.io": "^4.7.5",
-    "sql.js": "^1.14.2"
+    "sql.js": "^1.14.2",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.3",

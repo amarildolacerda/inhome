@@ -1,11 +1,11 @@
 # QC Report: Régua de notificação configurável (00025)
 
-**Date**: 2026-11-25T01:05:22Z  
+**Date**: 2026-11-26T00:44:44Z  
 **Feature Directory**: `specs/00025-regua-de-notificacao-configuravel`  
 **Overall Verdict**: PASS
 
 ## QC Scope Baseline
-- Baseline Commit: 4cdf523f598e90efa5e7587b65c65ab34ec093a1
+- Baseline Commit: cee395bb43ae8e3aaf057756177ada69404f3dbc
 - Mode: Full
 - Prior Baseline: N/A (primeira execução)
 - Changed Files: 37 (evidência listada no manifesto)
@@ -104,7 +104,7 @@
 |------|---------|
 | AGENTS.md | 4a4337eddc5fa250474ae17540b5758e357e9c92f96d69da2c5dc3d667b2702c |
 | TECHNICAL.md | 8da1b9c102c7e338b09af341ebbe2fee8873d8523a8acd1ced063710568fc09a |
-| TODO.md | 9c958c36415f44157d3e03e24e8d6114ab85be7713e2202a044d350b2047e5ac |
+| TODO.md | 0331dccf5d899dd079fae9ecee1ad781f63ec482a2b533d73a562d6614aa333f |
 | backend/package.json | f950a727452adc8da4a5c5742714091bd0ed55623f200cd66a6c9392c23c4629 |
 | backend/src/config/database.js | 569cd1a037716d1c043f6ee1224c1ce90e3037002758a526604dd66384ed2b65 |
 | backend/src/routes/alerts.js | 08283c0b0a79d2933e51d20c9a354c3241a057f897467a61989051c743b00db5 |
@@ -117,7 +117,7 @@
 | backend/src/services/notificationRules.test.js | 5b16ab7f58ed976e79182f4c0ae55156e487a1f3c7ff68c5e4f3292f09238009 |
 | backend/test.sh | 88b70e4ae65d805d78da802e8b68a5764102f9d19cd7574817d0b6584bad126a |
 | docs/pesquisa-mercado-2026-11.md | 27860964f2335ffabc9b1f89f8d56c3aff34cb1c51c2016b794abecf1f44988e |
-| docs/roadmap.md | 818a1f115909694251aa8d31036c3c0274000c9686f759eafcbab8654dd15b05 |
+| docs/roadmap.md | 9b1c03128e52633592ca9ae52e2ac04451f4fd540b6a5ac59c1f75133133a939 |
 | frontend/lib/screens/vencimentos_screen.dart | 8e1541da6f76f1516b253e3acdf0c57819a3c5b750677ba6b7c245014204284f |
 | frontend/lib/services/api_service.dart | 8f942e4c4acb0f84e0809a47551d971fd703a1ba7ab2014a19b8fe6080b92a2e |
 | frontend/lib/services/notification_rules_api.dart | 179ad4aae9904f4fcabf5b184164cbac8c6564c338edc8e8ba427d5c80cf7e19 |
@@ -137,7 +137,7 @@
 | specs/00025-regua-de-notificacao-configuravel/tasks.md | be03e3036c323e4f04723cac1ff30ddc9b38234b7d0b024dac5bcc1be606d65e |
 | specs/plan/E023.md | 1cc9e836db718441578f661f8732838076f5f4b663553154aac5792c8f13277d |
 | specs/prd.md | ad5a169ab19d060f0f945bb693f4117bb3e970bc388232bb1ab33f783dd27258 |
-| specs/project-plan.md | e27e82f394a480838ca118c187b325bb0a360d9b41a2ca3cb4ad88605041cce5 |
+| specs/project-plan.md | 0b41817db2a2e62bbee70731bb371af1f132ab3bd36def4ff841f9bef939dc7b |
 | specs/sad.md | 62898fc753fe57e4235ded8ef30d4255d088d5963f14e6150c3cf6fd6acaca1a |
 
 ## Tool Recommendations

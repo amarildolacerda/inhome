@@ -1,7 +1,62 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [24/11] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = `32b9c71`; `main` = `origin/main` = `49bb566` (promoção concluída). Wave 12 (E021) publicada em `dev`; 7 features com QC re-assinado no novo baseline.
+> Atualizado em [01/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
+> Estado atual: `dev` = `origin/dev` = `cee395b` (push da Wave 16 pendente nesta atualização); `main` = `origin/main` = `49bb566`. Wave 16 (E025) implementada e em QC **BLOCKED** (atestado manual pendente); README revisado e manuais de uso por papel criados.
+
+## Sessão L — 30/11–01/12 (Wave 16 E025 — app próprio do prestador + manuais de uso)
+
+### Objetivo e resultado
+
+- Ciclo SDD da Wave 16 (épica E025, feature `specs/00027-app-proprio-do-prestador`): Specify → Clarify → Plan → Checklist → Tasks → Analyze → Implement → QC executados de verdade; 26/26 tasks `[X]`.
+- Escopo: PWA instalável (`manifest.json`, `sw.js`, `push_bridge.js`, ícones 192/512) + Web Push com VAPID próprio (`web-push`), inscrições por domínio (`push_subscriptions`), push de atribuição (1 por inscrição, 404/410 remove em silêncio) e canal `push` na régua de E023 com dedup por alerta/etapa/canal.
+- Suites no QC: `bash backend/test.sh` 280/280 · `npm test` 290/290 · `flutter test` 130/130 · `flutter analyze` 0 issues · `npm audit` 0 vulnerabilidades. Coverage: `services/push.js` 90,35%, `routes/push.js` 90,91%, `notificationRules.js` 95,34%.
+- QC **BLOCKED**: probe sem nenhum runtime de navegador (nativa/MCP/Playwright); SC-021 (instalação Chrome Android) e SC-026 (shell offline) em `manual-test.md` com atestado `PENDING`. `qc-report.md` com veredito BLOCKED; `.qc-passed` **não** gerado; `.completed` mantido; nenhum bug task.
+- Documentação nova (pedido do usuário): `README.md` revisado (capacidade, permissões, §Entregas por feature workspace com 00016/00022/00023/00025/00026/00027, links) e `docs/manual-de-uso/` com índice + um manual por papel (system-admin, admin, gestor, prestador, visitante, auditor); conteúdo ancorado em rótulos/guards reais do código; todos os links resolvem.
+
+### Decisões
+
+- Escopo E025 = PWA + VAPID próprio (Clarify 2026-11-26); `specs/plan/E025.md` não alterado (registro de input).
+- Usuário escolheu "Commit/push agora, QC BLOCKED" para fechar o ciclo sem atestado manual.
+- Manuais por papel em vez de manual único; manual do prestador em passo a passo simples, sem entrelinhas.
+
+### Estado dos markers e pendências
+
+- `specs/00027-app-proprio-do-prestador/`: `.completed` presente, `qc-report.md` BLOCKED, `.qc-passed` ausente, `manual-test.md` PENDING. `derive-completion-state` → `inconsistent` (esperado enquanto atestado pendente).
+- Pós-atestado humano: preencher atestado em `manual-test.md` (12 cenários → PASS), revalidar → gerar `.qc-passed`, virar E025 `[X]` em `TODO.md`, `specs/project-plan.md` (Progresso 24/25 → 25/25, `Concluída`) e status em `TECHNICAL.md`.
+- Features antigas (`00001`–`00026`) seguem `inconsistent` por digests históricos após as edições desta onda — pré-existente, não tocar.
+- `main` permanece em `49bb566`; nada promovido.
+
+### Próximo
+
+1. Atestado manual de SC-021/SC-026 (celular Chrome ou Playwright) → `.qc-passed` → status final em TODO/project-plan/TECHNICAL.
+2. E023 reaberta no plano: definir o que falta.
+3. `HYP-002` segue aberta até uso real (importação de acervo).
+
+## Sessão K — 25/11 (Wave 15 E024 + revisão PDD-008)
+
+### Objetivo e resultado
+
+- Wave 15 (E024 desempenho do prestador, feature `specs/00026-desempenho-do-prestador`) entregue: QC PASS, 21/21 tasks, checklists 24/24, backend 282/282 · smoke 253/253 · flutter 124/124 · audit 0. FR-029 ports reexecutado após o QC: 1/1 PASS com a porta 3001 livre.
+- Push em `dev`: `4cdf523..cee395b` (46 arquivos) com E024, reabertura documental do E023, 6 skills Flutter em `.opencode/skills/` e o registro da revisão de `PDD-008`. `main` permanece em `49bb566`.
+- Revisão de `PDD-008` (respostas do usuário): WhatsApp como canal de terceiro e reajuste automático permanecem fora; o usuário escolheu **app próprio** (carrega o app web e recebe mensagens) no lugar do WhatsApp; mobile (R6) entrou como épica P2 — **E025, Wave 16** (`specs/plan/E025.md`).
+
+### Decisões
+
+- E023 mantida reaberta no plano (escolha do usuário); código, spec e QC preservados.
+- Skills: 6/10 instaladas de `flutter/agent-plugins` (responsive layout, widget test, http, layout fix, go_router routing, json serialization); descartadas widget-preview, integration-test, localization, architecture-best-practices (confluiria com `provider` + camadas atuais).
+- Registro da PDD-008 em `docs/roadmap.md` (R5/R6 + seção de decisões com strikethrough estilo PDD-007), `specs/prd-discovery.md` (Decision Ledger, estado `revised 2026-11-25`), `specs/project-plan.md` (Wave 16, tabela de ondas, Uncovered Items) e `TODO.md`. `specs/prd.md` não foi editado (digest `prd_capability_digest` preservado).
+
+### Estado dos markers
+
+- Re-selagem pós-push em `00024`, `00025`, `00026`: baseline `cee395b`, repository state por caminho (6 arquivos sujos: 3 markers + 3 reports), manifests de `TODO.md`/`docs/roadmap.md`/`specs/project-plan.md` atualizados nos três reports (precedente `5aeb2db qa: atualiza digest de TODO.md no manifesto de QC de E016`); `node scripts/derive-completion-state.mjs` → `complete` nos três.
+- Features antigas (`00001`–`00023` fora dos três) seguem `inconsistent` por digests históricos — pré-existente, não tocar.
+- Os markers ficam sujos no working tree após o re-seal (padrão do repo; entram no próximo commit).
+
+### Próximo
+
+1. Wave 16 — E025 app próprio do prestador: kickoff do ciclo SDD quando o usuário pedir.
+2. E023 reaberta: definir o que falta (estender a régua, revisar escopo, ou só recolher o status).
+3. `HYP-002` segue aberta até uso real (importação de acervo).
 
 ## Sessão J — 24/11 (Wave 12 E021 — dossiê documental do prestador)
 

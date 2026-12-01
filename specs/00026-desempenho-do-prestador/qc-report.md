@@ -1,11 +1,11 @@
 # QC Report: Desempenho do prestador
 
-**Date**: 2026-11-25T01:58:00Z  
+**Date**: 2026-11-26T00:44:44Z  
 **Feature Directory**: specs/00026-desempenho-do-prestador  
 **Overall Verdict**: PASS
 
 ## QC Scope Baseline
-- Baseline Commit: 4cdf523f598e90efa5e7587b65c65ab34ec093a1
+- Baseline Commit: cee395bb43ae8e3aaf057756177ada69404f3dbc
 - Mode: Full
 - Prior Baseline: N/A
 - Changed Files: N/A
@@ -109,7 +109,7 @@
 |------|---------|
 | AGENTS.md | 4a4337eddc5fa250474ae17540b5758e357e9c92f96d69da2c5dc3d667b2702c |
 | TECHNICAL.md | 8da1b9c102c7e338b09af341ebbe2fee8873d8523a8acd1ced063710568fc09a |
-| TODO.md | 9c958c36415f44157d3e03e24e8d6114ab85be7713e2202a044d350b2047e5ac |
+| TODO.md | 0331dccf5d899dd079fae9ecee1ad781f63ec482a2b533d73a562d6614aa333f |
 | backend/package.json | f950a727452adc8da4a5c5742714091bd0ed55623f200cd66a6c9392c23c4629 |
 | backend/src/config/database.js | 569cd1a037716d1c043f6ee1224c1ce90e3037002758a526604dd66384ed2b65 |
 | backend/src/middleware/auth.js | a2411a35fb7139d9e63a4af2da22de00fed1ecbef833dd6156886411baadf1c8 |
@@ -122,7 +122,7 @@
 | backend/src/services/providerPerformance.test.js | 6b86d21a278d70bdcc0ac9fdc32a4b6b823552f8f18777d987c32fc023bf45a4 |
 | backend/src/support/testenv.js | 988c68ce977652fea97baa49d6e28bd3af7ae6affa6dc8fa1316548c18a8c099 |
 | backend/test.sh | 88b70e4ae65d805d78da802e8b68a5764102f9d19cd7574817d0b6584bad126a |
-| docs/roadmap.md | 818a1f115909694251aa8d31036c3c0274000c9686f759eafcbab8654dd15b05 |
+| docs/roadmap.md | 9b1c03128e52633592ca9ae52e2ac04451f4fd540b6a5ac59c1f75133133a939 |
 | frontend/lib/main.dart | a2528ce705fc6fe445c2eb266515067acff0411056197aa5a2948a78ac69440c |
 | frontend/lib/screens/provider_performance_screen.dart | 998089223c67a02b2b7321b90e3caab91325785c1c6ae03ef89c1d6cb1fa5251 |
 | frontend/lib/services/api_service.dart | 8f942e4c4acb0f84e0809a47551d971fd703a1ba7ab2014a19b8fe6080b92a2e |
@@ -142,7 +142,7 @@
 | specs/00026-desempenho-do-prestador/tasks.md | d6254dcf1936701f6631d3bc3ebaf02e7e94eb7b309fe457362c3f2c3590eb43 |
 | specs/plan/E024.md | 40e1c351b3a3677bb8ae6224740f5442fe4c12770da40c664dbc86c42f450df3 |
 | specs/prd.md | ad5a169ab19d060f0f945bb693f4117bb3e970bc388232bb1ab33f783dd27258 |
-| specs/project-plan.md | e27e82f394a480838ca118c187b325bb0a360d9b41a2ca3cb4ad88605041cce5 |
+| specs/project-plan.md | 0b41817db2a2e62bbee70731bb371af1f132ab3bd36def4ff841f9bef939dc7b |
 | specs/sad.md | 62898fc753fe57e4235ded8ef30d4255d088d5963f14e6150c3cf6fd6acaca1a |
 
 ## Tool Recommendations

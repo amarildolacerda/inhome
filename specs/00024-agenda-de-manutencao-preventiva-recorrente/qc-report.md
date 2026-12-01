@@ -1,6 +1,6 @@
 # QC Report: Agenda de manutenção preventiva recorrente (00024)
 
-**Date**: 2026-11-25T01:05:22Z
+**Date**: 2026-11-26T00:44:44Z  
 **Feature Directory**: `specs/00024-agenda-de-manutencao-preventiva-recorrente`
 **Overall Verdict**: PASS
 
@@ -18,7 +18,7 @@
 | Manifest digests changed | 6 | 10 | +4 |
 
 ## QC Scope Baseline
-- Baseline Commit: 4cdf523f598e90efa5e7587b65c65ab34ec093a1
+- Baseline Commit: cee395bb43ae8e3aaf057756177ada69404f3dbc
 - Mode: Full
 - Prior Baseline: N/A (reutilizado apenas para detecção de re-run)
 - Changed Files: `TODO.md`, `docs/pesquisa-mercado-2026-11.md`, `docs/roadmap.md`, `specs/project-plan.md`, `specs/plan/E023.md`, `specs/00024-agenda-de-manutencao-preventiva-recorrente/autopilot-log.md`
@@ -111,7 +111,7 @@
 |------|---------|
 | README.md | a01af49503448519e5915c24c57060feeb4d635118f389d32f588a88778d02f8 |
 | TECHNICAL.md | 8da1b9c102c7e338b09af341ebbe2fee8873d8523a8acd1ced063710568fc09a |
-| TODO.md | 9c958c36415f44157d3e03e24e8d6114ab85be7713e2202a044d350b2047e5ac |
+| TODO.md | 0331dccf5d899dd079fae9ecee1ad781f63ec482a2b533d73a562d6614aa333f |
 | backend/src/config/database.js | 569cd1a037716d1c043f6ee1224c1ce90e3037002758a526604dd66384ed2b65 |
 | backend/src/routes/maintenanceSchedules.js | 243291192437949f46402a0f006bb445ed411ced842f2f6641d1f6910af26b27 |
 | backend/src/routes/maintenanceSchedules.test.js | da493197849a29b041c0b13dd1d57747d391c4b72232d3b88bf29a91e3dcfd2e |
@@ -119,9 +119,9 @@
 | backend/src/services/maintenanceSchedules.js | 130d7d5a307db8fe30c1134015485783f712817f5b4cfb9cac14afca67177cca |
 | backend/src/services/maintenanceSchedules.test.js | 1805f3b22300a8ede5240db5541a83d26282623db1cea330cae75536cfc3fce5 |
 | backend/test.sh | 88b70e4ae65d805d78da802e8b68a5764102f9d19cd7574817d0b6584bad126a |
-| compact.MD | 6a414beecb88ac123d1a35d99510885f0a6be95c437b6cd7a20db49a5624cb1a |
+| compact.MD | 209fb5c8038f08816e0d27d2956835ffb3390cb76c4696a657e8308f33bd9dd1 |
 | docs/pesquisa-mercado-2026-11.md | 27860964f2335ffabc9b1f89f8d56c3aff34cb1c51c2016b794abecf1f44988e |
-| docs/roadmap.md | 818a1f115909694251aa8d31036c3c0274000c9686f759eafcbab8654dd15b05 |
+| docs/roadmap.md | 9b1c03128e52633592ca9ae52e2ac04451f4fd540b6a5ac59c1f75133133a939 |
 | frontend/lib/screens/contract_detail_screen.dart | 26a1280e95c91a305908acebad3672b359f02761f541fc802d8eca70c7142692 |
 | frontend/lib/services/maintenance_schedules_api.dart | d3db6ba1bb0fa754afda6e5a38db0c4198799a9774dac2d21e85ac09f075bb92 |
 | frontend/lib/widgets/maintenance_schedule_section.dart | a98b1cdb73cdb0514b0760864e569dec94018fa0ff231581c6d098c625055203 |
@@ -140,7 +140,7 @@
 | specs/plan/E022.md | 0e75387e165ddf0011b69c38295ef702cf6ba190ef15ca828e7ccdd95a55048e |
 | specs/plan/E023.md | 1cc9e836db718441578f661f8732838076f5f4b663553154aac5792c8f13277d |
 | specs/prd.md | ad5a169ab19d060f0f945bb693f4117bb3e970bc388232bb1ab33f783dd27258 |
-| specs/project-plan.md | e27e82f394a480838ca118c187b325bb0a360d9b41a2ca3cb4ad88605041cce5 |
+| specs/project-plan.md | 0b41817db2a2e62bbee70731bb371af1f132ab3bd36def4ff841f9bef939dc7b |
 | specs/sad.md | 62898fc753fe57e4235ded8ef30d4255d088d5963f14e6150c3cf6fd6acaca1a |
 
 ## Tool Recommendations

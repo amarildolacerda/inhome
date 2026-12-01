@@ -11,6 +11,8 @@ const { notify } = require('../services/email');
 const { emitDomainEvent } = require('../services/events');
 const { code, label } = require('../config/enums');
 const { assertProviderCompliant } = require('../services/providerCompliance');
+// 00027 E025: push de atribuição/reatribuição (FR-120/FR-124).
+const { notifyAssignment } = require('../services/push');
 
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -147,6 +149,13 @@ async function createTask(req, res) {
         subject: `Tarefa atribuida: ${task.title}`,
         text: `Evento: assignment\nTarefa: ${task.title}\nContrato: ${contractId}`,
       });
+      // HINT-002 (FR-120/FR-124): push depois do commit, em try/catch —
+      // falha de envio ou inscrição morta nunca derruba a criação da tarefa.
+      try {
+        await notifyAssignment({ db, task, assigneeId });
+      } catch {
+        // entrega best-effort; o e-mail acima já foi tentado.
+      }
     }
     res.status(201).json({ task });
   } catch (error) {
@@ -245,6 +254,13 @@ async function updateTaskFields(req, res) {
         subject: `Tarefa atribuida: ${task.title}`,
         text: `Evento: assignment\nTarefa: ${task.title}\nContrato: ${row.contract_id}`,
       });
+      // HINT-002 (FR-120/FR-124): mesmo isolamento da criação — o push da
+      // reatribuição é best-effort e roda após o commit do UPDATE.
+      try {
+        await notifyAssignment({ db, task, assigneeId: reassignedTo });
+      } catch {
+        // entrega best-effort; a reatribuição já está gravada.
+      }
     }
     res.json({ task });
   } catch (error) {

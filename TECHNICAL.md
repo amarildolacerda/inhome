@@ -5,7 +5,7 @@
 - Repositório em desenvolvimento na branch `dev`.
 - Última feature entregue: `E021` — dossiê documental do prestador (trabalhadores, documentos com vigência, checklist por finalidade e guarda de vínculo e atribuição).
 - Feature anterior: `E020` — importação de acervo (prévia e confirmação de CSV/XLSX com anexos).
-- Situação: `E015`, `E016`, `E018`, `E019`, `E020`, `E021`, `E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados. Nenhuma promoção `dev` → `main` neste ciclo.
+- Situação: `E015`, `E016`, `E018`, `E019`, `E020`, `E021`, `E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados; `E025` (app próprio do prestador) implementado em 2026-11-26, com QC em execução. Nenhuma promoção `dev` → `main` neste ciclo.
 
 ## Arquitetura
 
@@ -102,6 +102,17 @@ A nota é calculada sob demanda, sem tabela nova: agrega o vínculo de E002, con
 - `POST /api/v2/maintenance/sweep` — acionamento manual da varredura, com contadores de criadas e ignoradas.
 
 Duas tabelas por domínio (`maintenance_rules`, `maintenance_occurrences`) com chave estável `UNIQUE(rule_id, due_date)`. A grade é fixa, ancorada em `startDate`; datas passadas e além de 90 dias são ignoradas. Cada ocorrência gera uma tarefa de E003 (`A Fazer`) e um alerta `maintenance_schedule` em `extracted_alerts`, deduplicado por contrato, origem e janela. As janelas efetivas são as do domínio acrescidas de `leadDays`. Geração e sincronização de alertas rodam na mesma transação por domínio, no worker boot/hora e no acionamento manual. Editar ou inativar a regra não apaga tarefas, ocorrências nem histórico.
+
+#### App próprio do prestador (E025 — implementado em 2026-11-26)
+
+- `GET /api/v2/push/public-key` — chave pública VAPID do aplicativo, gerada e persistida na primeira leitura.
+- `GET /api/v2/push/subscriptions` — aparelhos inscritos do usuário da sessão.
+- `POST /api/v2/push/subscriptions` — grava a inscrição (`endpoint` https, `keys.p256dh` e `keys.auth`); payload inválido responde 400 com `code` estável antes de qualquer escrita.
+- `DELETE /api/v2/push/subscriptions/:id` — remove um aparelho do dono; alheio ou inexistente responde 404 com `PUSH_SUBSCRIPTION_NOT_FOUND`.
+
+Todas as rotas exigem JWT, escopo do domínio da sessão e papel admin, gestor ou prestador (mesma matriz da tela). PWA instalável sobre a web app: `frontend/web/manifest.json` com ícones de 192/512 px, `frontend/web/sw.js` (shell em cache `app-shell-v1`, nunca armazena `/api` nem `/uploads`, `notificationclick` abre o destino em janela same-origin) e registro travado em `frontend/web/index.html`. A tela `Notificações` no rail (admin, gestor, prestador) ativa e cancela notificações com estado visível e lista os aparelhos do usuário.
+
+Nova tabela por domínio `push_subscriptions` (endpoint único, índice em `user_id`); o par VAPID fica em `platform_settings` no banco da plataforma; `alert_event_channels` ganhou o canal `push` no CHECK, com as linhas preservadas. Atribuição e reatribuição de tarefa (`notifyAssignment` em `routes/tasks.js`) e a régua de E023 disparam o envio best-effort via `web-push` com `sendFn` injetável e timeout de 5 s; inscrição morta (404/410) é removida em silêncio e falha de envio não interrompe o fluxo de origem. Sem inscrição ativa o canal fica `skipped` e in-app/e-mail não mudam. Android nativo, FCM e WebView ficaram fora na Clarify de 2026-11-26 (`PDD-008`).
 
 #### Tarefas
 - `GET /api/v2/tasks` — listar tarefas
@@ -295,6 +306,7 @@ frontend/lib/
 - `TECHNICAL.md`: status atualizado para `E022` concluído e `E023` em progresso em 2026-11-24, após o plano da régua validado; endpoints da régua documentados.
 - `TECHNICAL.md`: status de `E023` reaberto no plano em 2026-11-25; implementação e QC mantidos.
 - `TECHNICAL.md`: Wave 15 concluída em 2026-11-25 para E024, com endpoint de desempenho do prestador documentado e QC PASS.
+- `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

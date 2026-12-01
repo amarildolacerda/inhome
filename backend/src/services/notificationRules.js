@@ -11,9 +11,12 @@
 
 const path = require('node:path');
 const { readWindows } = require('./alerts');
+const pushService = require('./push');
 
 const SUPPORTED_EVENT_TYPES = new Set(['vigencia']);
-const CHANNELS = ['in_app', 'email'];
+// 00027 (E025, AD-004): o push entra como terceiro canal da trilha — a
+// UNIQUE (contract_id, event_type, step, channel) já deduplica por canal.
+const CHANNELS = ['in_app', 'email', 'push'];
 
 function httpError(status, message, errorCode) {
   const error = new Error(message);
@@ -249,6 +252,31 @@ function withTimeout(promise, ms) {
   ]);
 }
 
+// 00027 (E025, FR-123/FR-124): opt-in por domínio — sem nenhuma inscrição
+// ativa a linha `push` permanece `skipped` e nenhuma chamada de envio é
+// feita; in_app e e-mail não mudam. Com inscrição, a entrega é best-effort:
+// sucesso vira `sent`, qualquer falha vira `failed` na trilha e sobe apenas
+// como contagem local, nunca como erro da varredura.
+async function deliverRulePush({ db, contract, eventType, windowDays, step, sendFn, timeoutMs }) {
+  if (pushService.activeSubscriptionCount(db) === 0) return { skipped: true };
+  const payload = JSON.stringify({
+    title: `Lembrete ${windowDays} dias`,
+    body: contract.name,
+    tag: `reminder-${contract.id}-${eventType}-${step}`,
+    url: `/?contract=${contract.id}`,
+    data: { contractId: contract.id, eventType, step, windowDays },
+  });
+  const result = await pushService.sendToDomain(db, payload, { sendFn, timeoutMs });
+  setReminderStatus(db, {
+    contractId: contract.id,
+    eventType,
+    step,
+    channel: 'push',
+    status: result.sent > 0 ? 'sent' : 'failed',
+  });
+  return result;
+}
+
 // FR-108/FR-109: escolhe a janela efetiva mais apertada que ainda contém os
 // dias restantes, como E004, mas sobre as etapas da régua. Emite o aviso
 // interno antes do e-mail; falha de SMTP só marca `failed` e nunca aborta.
@@ -261,6 +289,8 @@ async function emitRuleReminders({
   notifyFn,
   emailTimeoutMs = 5000,
   emitEvent,
+  pushSendFn,
+  pushTimeoutMs = 5000,
 }) {
   const rule = snapshot?.vigencia;
   const notify = notifyFn || require('./email').notify;
@@ -306,6 +336,27 @@ async function emitRuleReminders({
       status: 'sent',
     });
     counters.emitted += 1;
+
+    // 00027 (E025, FR-122): o push é o terceiro canal da mesma identidade.
+    // A linha é gravada ANTES do envio — dedup por alerta, etapa e canal — e
+    // a entrega (FR-123/FR-124) nunca mexe nos quatro contadores acima.
+    insertReminder(db, {
+      contractId: contract.id,
+      eventType: rule.eventType,
+      windowDays: current.windowDays,
+      ruleId: null,
+      step: current.step,
+      channel: 'push',
+    });
+    await deliverRulePush({
+      db,
+      contract,
+      eventType: rule.eventType,
+      windowDays: current.windowDays,
+      step: current.step,
+      sendFn: pushSendFn,
+      timeoutMs: pushTimeoutMs,
+    });
 
     if (!contract.creator_email) continue;
     if (!insertReminder(db, {

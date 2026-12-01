@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: App próprio do prestador — E025
+  version: 1.0.0
+  description: Chave pública VAPID e inscrições de push por aparelho no domínio da sessão.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerAuth: []
+paths:
+  /api/v2/push/public-key:
+    get:
+      summary: Chave pública VAPID do servidor
+      responses:
+        '200':
+          description: Par de chaves gerado na primeira leitura e persistido no platform DB.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publicKey]
+                properties:
+                  publicKey:
+                    type: string
+                    description: Chave URL-safe em base64 (applicationServerKey do PushManager).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v2/push/subscriptions:
+    get:
+      summary: Lista os aparelhos inscritos do usuário atual
+      responses:
+        '200':
+          description: Inscrições do usuário no domínio corrente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscriptions]
+                properties:
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PushSubscription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      summary: Grava a inscrição do aparelho (ativação de notificações)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string }
+                    auth: { type: string }
+      responses:
+        '201':
+          description: Inscrição gravada; reenvio do mesmo endpoint atualiza as chaves.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription]
+                properties:
+                  subscription:
+                    $ref: '#/components/schemas/PushSubscription'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v2/push/subscriptions/{id}:
+    delete:
+      summary: Remove um aparelho do usuário
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Aparelho removido (também sem corpo quando o id não pertence ao usuário).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PushSubscription:
+      type: object
+      required: [id, endpoint, createdAt]
+      properties:
+        id:
+          type: integer
+        endpoint:
+          type: string
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+  responses:
+    BadRequest:
+      description: Payload de inscrição inválido.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, code]
+            properties:
+              error: { type: string }
+              code:
+                type: string
+                enum: [PUSH_SUBSCRIPTION_INVALID]
+    Unauthorized:
+      description: JWT ausente ou inválido.
+    Forbidden:
+      description: Sessão sem domínio de negócio.

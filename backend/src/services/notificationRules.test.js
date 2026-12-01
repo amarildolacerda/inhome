@@ -164,7 +164,14 @@ test('FR-109: e-mail falho mantém o aviso interno e marca failed', async () => 
   const rows = db.all('SELECT channel, status FROM alert_event_channels WHERE contract_id = ? ORDER BY channel', [
     contractId,
   ]);
-  assert.deepStrictEqual(rows.map((row) => `${row.channel}:${row.status}`), ['email:failed', 'in_app:sent']);
+  // 00027 E025: o push entra como terceiro canal da mesma emissão e, sem
+  // inscrição no domínio, fica `skipped` (FR-123) — in_app e e-mail do
+  // cenário de FR-109 permanecem exatamente como antes.
+  assert.deepStrictEqual(rows.map((row) => `${row.channel}:${row.status}`), [
+    'email:failed',
+    'in_app:sent',
+    'push:skipped',
+  ]);
 });
 
 test('FR-113/FR-112: editar e desativar preserva eventos e a trilha do painel', () => {
@@ -191,4 +198,98 @@ test('FR-113/FR-112: editar e desativar preserva eventos e a trilha do painel', 
     reminders.map((row) => `${row.eventType}:${row.step}:${row.channel}:${row.status}`),
     ['vigencia:1:in_app:skipped']
   );
+});
+
+// ---- 00027 E025 (FR-122/FR-123) — acceptance stubs do plano ---------------
+// RED até T019/T020: o canal `push` da régua ainda não é emitido.
+test('FR-122 push channel dedup', async () => {
+  resetRules();
+  db.run('DELETE FROM push_subscriptions');
+  const { saveRule, emitRuleReminders, loadRuleSnapshot } = require('./notificationRules');
+  const { saveSubscription } = require('./push');
+  saveRule(db, 'vigencia', { maxReminders: 3, intervalDays: 7, active: true }, gestorId);
+  saveSubscription(db, gestorId, {
+    endpoint: 'https://push.e25.test/regua/alpha',
+    keys: { p256dh: 'BQ-regua-p256dh', auth: 'BQ-regua-auth' },
+  });
+
+  const contractId = newContract('Contrato push régua', 20);
+  db.run('UPDATE users SET email = ? WHERE id = ?', ['gestor@regua.test', gestorId]);
+  db.run('UPDATE contracts SET created_by = ? WHERE id = ?', [gestorId, contractId]);
+
+  const runOptions = (pushes) => ({
+    db,
+    domainId,
+    contracts: db.all(
+      `SELECT c.id, c.name, c.forecast_date, c.perpetual, u.email AS creator_email
+         FROM contracts c LEFT JOIN users u ON u.id = c.created_by WHERE c.id = ?`,
+      [contractId]
+    ),
+    snapshot: loadRuleSnapshot(db),
+    notifyFn: async () => ({ sent: true }),
+    emitEvent: () => {},
+    pushSendFn: async (subscription, payload) => {
+      pushes.push({ endpoint: subscription.endpoint, payload });
+      return { statusCode: 201 };
+    },
+  });
+
+  const pushes = [];
+  const first = await emitRuleReminders(runOptions(pushes));
+  assert.strictEqual(first.emitted, 1);
+  assert.strictEqual(first.emailed, 1);
+  assert.strictEqual(pushes.length, 1, 'uma emissão gera exatamente um push');
+  const channels = () =>
+    db
+      .all('SELECT channel, status FROM alert_event_channels WHERE contract_id = ? ORDER BY channel', [contractId])
+      .map((row) => `${row.channel}:${row.status}`);
+  assert.deepStrictEqual(channels(), ['email:sent', 'in_app:sent', 'push:sent']);
+
+  const second = await emitRuleReminders(runOptions(pushes));
+  assert.strictEqual(second.emitted, 0, 'segunda passada não reemite');
+  assert.strictEqual(pushes.length, 1, 'SC-023: nenhuma emissão repetida gera push adicional');
+  assert.deepStrictEqual(channels(), ['email:sent', 'in_app:sent', 'push:sent'], 'trilha preservada');
+});
+
+test('FR-123 opt-in leaves channels', async () => {
+  resetRules();
+  db.run('DELETE FROM push_subscriptions');
+  const { saveRule, emitRuleReminders, loadRuleSnapshot } = require('./notificationRules');
+  saveRule(db, 'vigencia', { maxReminders: 3, intervalDays: 7, active: true }, gestorId);
+
+  const contractId = newContract('Contrato sem opt-in', 20);
+  db.run('UPDATE users SET email = ? WHERE id = ?', ['gestor@regua.test', gestorId]);
+  db.run('UPDATE contracts SET created_by = ? WHERE id = ?', [gestorId, contractId]);
+
+  const pushes = [];
+  const counters = await emitRuleReminders({
+    db,
+    domainId,
+    contracts: db.all(
+      `SELECT c.id, c.name, c.forecast_date, c.perpetual, u.email AS creator_email
+         FROM contracts c LEFT JOIN users u ON u.id = c.created_by WHERE c.id = ?`,
+      [contractId]
+    ),
+    snapshot: loadRuleSnapshot(db),
+    notifyFn: async () => ({ sent: true }),
+    emitEvent: () => {},
+    pushSendFn: async (subscription) => {
+      pushes.push(subscription.endpoint);
+      return { statusCode: 201 };
+    },
+  });
+
+  assert.strictEqual(pushes.length, 0, 'sem opt-in nenhum push sai (SC-024)');
+  const rows = db
+    .all('SELECT channel, status FROM alert_event_channels WHERE contract_id = ? ORDER BY channel', [contractId])
+    .map((row) => `${row.channel}:${row.status}`);
+  assert.deepStrictEqual(rows, ['email:sent', 'in_app:sent', 'push:skipped'], 'in_app e e-mail inalterados');
+  assert.deepStrictEqual(
+    Object.keys(counters).sort(),
+    ['emailed', 'emitted', 'failed', 'swept'],
+    'quatro contadores da varredura, sem chave nova'
+  );
+  assert.strictEqual(counters.emitted, 1);
+  assert.strictEqual(counters.emailed, 1);
+  assert.strictEqual(counters.failed, 0);
 });
