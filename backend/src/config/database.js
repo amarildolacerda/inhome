@@ -59,8 +59,10 @@ class Sqlite {
   run(sql, params = []) {
     if (params.length) this.db.run(sql, normalize(params));
     else this.db.run(sql);
+    // sql.js export() zera getRowsModified(): capturar antes do persist().
+    const changes = this.db.getRowsModified();
     if (!this._inTx) this.persist();
-    return { changes: this.db.getRowsModified() };
+    return { changes };
   }
 
   // Single persist for bulk writes (used by perf seeding, FR-026).
@@ -69,8 +71,9 @@ class Sqlite {
       if (item.params && item.params.length) this.db.run(item.sql, normalize(item.params));
       else this.db.run(item.sql);
     }
+    const changes = this.db.getRowsModified();
     if (!this._inTx) this.persist();
-    return { changes: this.db.getRowsModified() };
+    return { changes };
   }
 
   // FR-009/FR-010 (and FR-008 refinement): all-or-nothing writes. Statements
@@ -126,6 +129,15 @@ const PLATFORM_SCHEMA = [
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'system_admin',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  // 00027 (E025, AD-003): chaveiro do aplicativo. O par VAPID nasce na
+  // primeira leitura e fica aqui — sobrevive a reinício, sem segredo no repo
+  // nem em .env. CREATE IF NOT EXISTS cobre bancos de plataforma já abertos.
+  `CREATE TABLE IF NOT EXISTS platform_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
 ];
 
@@ -300,6 +312,43 @@ const EXTRACTED_ALERTS_DDL = `CREATE TABLE IF NOT EXISTS extracted_alerts (
     UNIQUE (contract_id, source_kind, source_id)
   )`;
 
+// 00023 (E021/AD-001): dossiê documental do prestador em tabelas próprias —
+// vigência e conferência pertencem ao documento, não ao anexo genérico. Códigos
+// INTEGER vêm de enums.js (AD-007), sem literal de enum no SQL.
+const PROVIDER_WORKERS_DDL = `CREATE TABLE IF NOT EXISTS provider_workers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider_id INTEGER NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
+    role TEXT NOT NULL CHECK (length(role) BETWEEN 1 AND 120),
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
+const PROVIDER_DOCUMENTS_DDL = `CREATE TABLE IF NOT EXISTS provider_documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider_id INTEGER NOT NULL REFERENCES users(id),
+    worker_id INTEGER REFERENCES provider_workers(id),
+    document_type INTEGER NOT NULL CHECK (document_type IN ${sqlCodes('provider_documents.document_type', 'ASO', 'NR-10', 'NR-35', 'Certidão', 'Outro')}),
+    number TEXT NOT NULL CHECK (length(number) BETWEEN 1 AND 120),
+    path TEXT NOT NULL,
+    valid_until TEXT NOT NULL CHECK (length(valid_until) = 10),
+    reviewed_by INTEGER REFERENCES users(id),
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK ((reviewed_by IS NULL) = (reviewed_at IS NULL))
+  )`;
+
+const PURPOSE_DOCUMENT_REQUIREMENTS_DDL = `CREATE TABLE IF NOT EXISTS purpose_document_requirements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    purpose_id INTEGER REFERENCES purposes(id),
+    document_type INTEGER NOT NULL CHECK (document_type IN ${sqlCodes('provider_documents.document_type', 'ASO', 'NR-10', 'NR-35', 'Certidão', 'Outro')}),
+    applies_to INTEGER NOT NULL CHECK (applies_to IN ${sqlCodes('purpose_document_requirements.applies_to', 'provider', 'worker')}),
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
 // 00020 (E018): parcelas e pagamentos por contrato. Valores em centavos
 // inteiros (BRL fixo), mesma convenção de DDL em inglês dos domínios. O
 // pagamento é imutável na superfície HTTP; o saldo é verificado na rota
@@ -324,16 +373,18 @@ const CONTRACT_PAYMENTS_DDL = `CREATE TABLE IF NOT EXISTS contract_payments (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
-// Anexo de chat e comprovante de pagamento usam a mesma tabela, com pais
-// alternativos. SQLite não altera CHECK: rebuild preguiçoso em migrateSchema
-// preserva ids e linhas (E016 para message_id/chat, E018 para payment_id/payment,
-// E019 para reviewed_by/reviewed_at da conferência documental).
+// Anexo de chat, comprovante de pagamento e documento importado usam a mesma
+// tabela, com pais alternativos. SQLite não altera CHECK: rebuild preguiçoso em
+// migrateSchema preserva ids e linhas (E016 message_id/chat, E018
+// payment_id/payment, E019 reviewed_by/reviewed_at, E020 contract_id da
+// importação de acervo).
 const ATTACHMENTS_DDL = `CREATE TABLE IF NOT EXISTS attachments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     task_id INTEGER REFERENCES tasks(id),
     comment_id INTEGER REFERENCES comments(id),
     message_id INTEGER REFERENCES chat_messages(id),
     payment_id INTEGER REFERENCES contract_payments(id),
+    contract_id INTEGER REFERENCES contracts(id),
     kind TEXT NOT NULL DEFAULT 'file' CHECK (kind IN ('photo','file')),
     path TEXT NOT NULL,
     original_name TEXT,
@@ -342,7 +393,89 @@ const ATTACHMENTS_DDL = `CREATE TABLE IF NOT EXISTS attachments (
     reviewed_by INTEGER REFERENCES users(id),
     reviewed_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    CHECK (task_id IS NOT NULL OR message_id IS NOT NULL OR payment_id IS NOT NULL)
+    CHECK (task_id IS NOT NULL OR message_id IS NOT NULL OR payment_id IS NOT NULL OR contract_id IS NOT NULL)
+  )`;
+
+// 00024 (E022/AD-001): regra e ocorrência de manutenção preventiva. A grade é
+// fixa, ancorada em start_date; a chave (rule_id, due_date) absorve sweeps
+// concorrentes sem segunda tarefa (FR-095/FR-096). A antecedência efetiva
+// fica na ocorrência para dedup de alertas por janela (AD-006).
+const MAINTENANCE_RULES_DDL = `CREATE TABLE IF NOT EXISTS maintenance_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL REFERENCES contracts(id),
+    title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+    description TEXT,
+    interval_days INTEGER NOT NULL CHECK (interval_days BETWEEN 1 AND 365),
+    start_date TEXT NOT NULL CHECK (length(start_date) = 10),
+    assignee_id INTEGER REFERENCES users(id),
+    lead_days INTEGER NOT NULL DEFAULT 15 CHECK (lead_days BETWEEN 0 AND 90),
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    created_by INTEGER REFERENCES users(id),
+    updated_by INTEGER REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
+const MAINTENANCE_OCCURRENCES_DDL = `CREATE TABLE IF NOT EXISTS maintenance_occurrences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule_id INTEGER NOT NULL REFERENCES maintenance_rules(id),
+    contract_id INTEGER NOT NULL REFERENCES contracts(id),
+    due_date TEXT NOT NULL CHECK (length(due_date) = 10),
+    task_id INTEGER REFERENCES tasks(id),
+    lead_days INTEGER NOT NULL CHECK (lead_days BETWEEN 0 AND 90),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (rule_id, due_date)
+  )`;
+
+// 00025 (E023/AD-001): régua de notificação por domínio e tipo de evento.
+// Etapas derivadas das janelas de E004 (AD-002); identidade de emissão por
+// (alerta, evento, etapa, canal) com UNIQUE antes de qualquer aviso (AD-003).
+// Inativação é lógica (AD-004) para preservar eventos já emitidos.
+const NOTIFICATION_RULES_DDL = `CREATE TABLE IF NOT EXISTS notification_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_type TEXT NOT NULL UNIQUE,
+    max_reminders INTEGER NOT NULL CHECK (max_reminders BETWEEN 1 AND 5),
+    interval_days INTEGER NOT NULL CHECK (interval_days > 0),
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    created_by INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by INTEGER,
+    updated_at TEXT
+  )`;
+
+const NOTIFICATION_RULE_STEPS_DDL = `CREATE TABLE IF NOT EXISTS notification_rule_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule_id INTEGER NOT NULL REFERENCES notification_rules(id) ON DELETE CASCADE,
+    step INTEGER NOT NULL,
+    window_days INTEGER NOT NULL CHECK (window_days > 0),
+    UNIQUE (rule_id, step),
+    UNIQUE (rule_id, window_days)
+  )`;
+
+const ALERT_EVENT_CHANNELS_DDL = `CREATE TABLE IF NOT EXISTS alert_event_channels (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    alert_event_id INTEGER NOT NULL REFERENCES alert_events(id),
+    contract_id INTEGER NOT NULL,
+    event_type TEXT NOT NULL,
+    step INTEGER NOT NULL,
+    channel TEXT NOT NULL CHECK (channel IN ('in_app','email','push')),
+    status TEXT NOT NULL DEFAULT 'skipped' CHECK (status IN ('skipped','sent','failed')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (contract_id, event_type, step, channel)
+  )`;
+
+// 00027 (E025, FR-119/FR-126): inscrição Web Push por aparelho, no banco do
+// próprio domínio — push nunca alcança usuário de outro domínio. endpoint é
+// UNIQUE (a identidade do aparelho) e re-registro do mesmo endpoint só
+// atualiza chaves e last_seen_at, preservando o id e o dono da sessão atual.
+const PUSH_SUBSCRIPTIONS_DDL = `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
 const DOMAIN_SCHEMA = [
@@ -443,6 +576,15 @@ const DOMAIN_SCHEMA = [
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (entity_type, entity_id, version)
   )`,
+  PROVIDER_WORKERS_DDL,
+  PROVIDER_DOCUMENTS_DDL,
+  PURPOSE_DOCUMENT_REQUIREMENTS_DDL,
+  MAINTENANCE_RULES_DDL,
+  MAINTENANCE_OCCURRENCES_DDL,
+  NOTIFICATION_RULES_DDL,
+  NOTIFICATION_RULE_STEPS_DDL,
+  ALERT_EVENT_CHANNELS_DDL,
+  PUSH_SUBSCRIPTIONS_DDL,
 ];
 
 // FR-026 / HINT-005: index hot paths before paged list queries.
@@ -491,6 +633,18 @@ const DOMAIN_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_invites_contract ON invites(contract_id)',
   'CREATE INDEX IF NOT EXISTS idx_access_history_invite ON access_history(invite_id)',
   'CREATE INDEX IF NOT EXISTS idx_access_history_user ON access_history(user_id)',
+  // --- 00023 E021: hot paths da guarda, do dossiê e da limpeza de alertas ---
+  'CREATE INDEX IF NOT EXISTS idx_provider_workers_provider ON provider_workers(provider_id, active)',
+  'CREATE INDEX IF NOT EXISTS idx_provider_documents_provider ON provider_documents(provider_id, document_type, valid_until)',
+  'CREATE INDEX IF NOT EXISTS idx_provider_documents_worker ON provider_documents(worker_id, document_type, valid_until)',
+  'CREATE INDEX IF NOT EXISTS idx_provider_requirements_purpose ON purpose_document_requirements(purpose_id, active)',
+  'CREATE INDEX IF NOT EXISTS idx_extracted_alerts_source ON extracted_alerts(source_kind, source_id)',
+  // --- 00024 E022: grade por contrato/regra e limpeza de alertas ---
+  'CREATE INDEX IF NOT EXISTS idx_maintenance_rules_contract ON maintenance_rules(contract_id, active)',
+  'CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_rule ON maintenance_occurrences(rule_id, due_date)',
+  'CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_contract ON maintenance_occurrences(contract_id, due_date)',
+  // --- 00027 E025: fan-out de push por usuário (FR-120/FR-123) ---
+  'CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON push_subscriptions(user_id)',
 ];
 
 function ensureIndexes(wrapper) {
@@ -545,9 +699,69 @@ function migrateSchema(wrapper) {
         window_days INTEGER NOT NULL,
         email_status TEXT NOT NULL CHECK (email_status IN ('sent','failed','skipped')),
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        event_type TEXT NOT NULL DEFAULT 'vigencia',
+        rule_id INTEGER,
+        step INTEGER NOT NULL DEFAULT 0,
         UNIQUE(contract_id, window_days)
       )`
     );
+  } else {
+    // 00025 (E023): colunas aditivas em bancos E004 já abertos. Valores
+    // padrão preservam todas as linhas: legado vira evento 'vigencia', sem
+    // regra, com step igual à janela (HINT-002).
+    const alertColumns = wrapper.all('PRAGMA table_info(alert_events)').map((column) => column.name);
+    if (!alertColumns.includes('event_type')) {
+      wrapper.run("ALTER TABLE alert_events ADD COLUMN event_type TEXT NOT NULL DEFAULT 'vigencia'");
+    }
+    if (!alertColumns.includes('rule_id')) {
+      wrapper.run('ALTER TABLE alert_events ADD COLUMN rule_id INTEGER');
+    }
+    if (!alertColumns.includes('step')) {
+      wrapper.run('ALTER TABLE alert_events ADD COLUMN step INTEGER NOT NULL DEFAULT 0');
+      wrapper.run('UPDATE alert_events SET step = window_days WHERE step = 0');
+    }
+  }
+
+  // E023: tabelas da régua e da trilha por canal, guardadas por tableExists no
+  // mesmo ponto do alert_events (antes de applySchema).
+  if (!tableExists(wrapper, 'notification_rules')) wrapper.run(NOTIFICATION_RULES_DDL);
+  if (!tableExists(wrapper, 'notification_rule_steps')) wrapper.run(NOTIFICATION_RULE_STEPS_DDL);
+  if (!tableExists(wrapper, 'alert_event_channels')) {
+    wrapper.run(ALERT_EVENT_CHANNELS_DDL);
+    // HINT-002: eventos E004 legados ganham uma linha in_app sem reenviar nada.
+    wrapper.run(
+      `INSERT OR IGNORE INTO alert_event_channels
+         (alert_event_id, contract_id, event_type, step, channel, status)
+       SELECT id, contract_id, event_type, step, 'in_app', 'sent' FROM alert_events`
+    );
+  } else {
+    // 00027 (E025, AD-004): alarga o CHECK de canal para `push`. SQLite não
+    // altera CHECK, então a tabela é reconstruída no lugar pelo precedente do
+    // rebuild de E011: CREATE temporário com o DDL atual, INSERT ... SELECT
+    // com as colunas presentes, drop + rename. Linhas, ids e a UNIQUE de dedup
+    // (contract_id, event_type, step, channel) sobrevivem. A guarda lê
+    // sqlite_master e dispara uma vez por arquivo; bancos novos nascem com o
+    // CHECK atual pelo DOMAIN_SCHEMA acima.
+    const channelsSql = wrapper.get(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'alert_event_channels'"
+    )?.sql;
+    if (channelsSql && !channelsSql.includes("'push'")) {
+      const present = wrapper
+        .all('PRAGMA table_info(alert_event_channels)')
+        .map((column) => column.name);
+      const temp = 'alert_event_channels_e025';
+      wrapper.transaction((tx) => {
+        tx.run(
+          ALERT_EVENT_CHANNELS_DDL.replace(
+            'CREATE TABLE IF NOT EXISTS alert_event_channels',
+            `CREATE TABLE ${temp}`
+          )
+        );
+        tx.run(`INSERT INTO ${temp}(${present.join(', ')}) SELECT ${present.join(', ')} FROM alert_event_channels`);
+        tx.run('DROP TABLE alert_event_channels');
+        tx.run(`ALTER TABLE ${temp} RENAME TO alert_event_channels`);
+      });
+    }
   }
 
   // E011 (FR-002/FR-003): classificação corrente de tarefa executada —
@@ -740,6 +954,24 @@ function migrateSchema(wrapper) {
         tx.run(`ALTER TABLE ${temp} RENAME TO attachments`);
       });
     }
+
+    // 00022 (E020): o PDF importado entra como attachments.contract_id. A
+    // guarda cobre coluna e CHECK — um banco que já tinha a coluna mas o CHECK
+    // antigo também precisa do rebuild, senão o INSERT do importado falha.
+    const importedColumns = wrapper.all('PRAGMA table_info(attachments)').map((column) => column.name);
+    const importedSql = wrapper.get(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'attachments'"
+    )?.sql ?? '';
+    if (!importedColumns.includes('contract_id') || !/contract_id\s+REFERENCES\s+contracts/.test(importedSql)) {
+      const present = importedColumns.filter((name) => name !== 'contract_id');
+      const temp = 'attachments_e020';
+      wrapper.transaction((tx) => {
+        tx.run(ATTACHMENTS_DDL.replace('CREATE TABLE IF NOT EXISTS attachments', `CREATE TABLE ${temp}`));
+        tx.run(`INSERT INTO ${temp}(${present.join(', ')}) SELECT ${present.join(', ')} FROM attachments`);
+        tx.run('DROP TABLE attachments');
+        tx.run(`ALTER TABLE ${temp} RENAME TO attachments`);
+      });
+    }
   }
 
   // Fase 3 da convenção de nomenclatura (2026-10-12): os 6 enums de dado
@@ -878,4 +1110,13 @@ module.exports = {
   CONTRACT_INSTALLMENTS_DDL,
   CONTRACT_PAYMENTS_DDL,
   ATTACHMENTS_DDL,
+  PROVIDER_WORKERS_DDL,
+  PROVIDER_DOCUMENTS_DDL,
+  PURPOSE_DOCUMENT_REQUIREMENTS_DDL,
+  MAINTENANCE_RULES_DDL,
+  MAINTENANCE_OCCURRENCES_DDL,
+  NOTIFICATION_RULES_DDL,
+  NOTIFICATION_RULE_STEPS_DDL,
+  ALERT_EVENT_CHANNELS_DDL,
+  PUSH_SUBSCRIPTIONS_DDL,
 };

@@ -1,7 +1,177 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [23/11] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado anterior: HEAD `5aeb2db` = `origin/dev`; QC de E018 completo, pronto para commit e push em `dev`.
+> Atualizado em [01/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
+> Estado atual: `dev` = `origin/dev` = `58e3687` (Wave 16 publicada: `cee395b..58e3687`, 60 arquivos); `main` = `origin/main` = `49bb566`. Wave 16 (E025) implementada e em QC **BLOCKED** (atestado manual pendente); README revisado e manuais de uso por papel criados.
+
+## Sessão L — 30/11–01/12 (Wave 16 E025 — app próprio do prestador + manuais de uso)
+
+### Objetivo e resultado
+
+- Ciclo SDD da Wave 16 (épica E025, feature `specs/00027-app-proprio-do-prestador`): Specify → Clarify → Plan → Checklist → Tasks → Analyze → Implement → QC executados de verdade; 26/26 tasks `[X]`.
+- Escopo: PWA instalável (`manifest.json`, `sw.js`, `push_bridge.js`, ícones 192/512) + Web Push com VAPID próprio (`web-push`), inscrições por domínio (`push_subscriptions`), push de atribuição (1 por inscrição, 404/410 remove em silêncio) e canal `push` na régua de E023 com dedup por alerta/etapa/canal.
+- Suites no QC: `bash backend/test.sh` 280/280 · `npm test` 290/290 · `flutter test` 130/130 · `flutter analyze` 0 issues · `npm audit` 0 vulnerabilidades. Coverage: `services/push.js` 90,35%, `routes/push.js` 90,91%, `notificationRules.js` 95,34%.
+- Push em `dev`: `cee395b..58e3687` (60 arquivos, +3918/−55). `main` permanece em `49bb566`.
+- QC **BLOCKED**: probe sem nenhum runtime de navegador (nativa/MCP/Playwright); SC-021 (instalação Chrome Android) e SC-026 (shell offline) em `manual-test.md` com atestado `PENDING`. `qc-report.md` com veredito BLOCKED; `.qc-passed` **não** gerado; `.completed` mantido; nenhum bug task.
+- Documentação nova (pedido do usuário): `README.md` revisado (capacidade, permissões, §Entregas por feature workspace com 00016/00022/00023/00025/00026/00027, links) e `docs/manual-de-uso/` com índice + um manual por papel (system-admin, admin, gestor, prestador, visitante, auditor); conteúdo ancorado em rótulos/guards reais do código; todos os links resolvem.
+
+### Decisões
+
+- Escopo E025 = PWA + VAPID próprio (Clarify 2026-11-26); `specs/plan/E025.md` não alterado (registro de input).
+- Usuário escolheu "Commit/push agora, QC BLOCKED" para fechar o ciclo sem atestado manual.
+- Manuais por papel em vez de manual único; manual do prestador em passo a passo simples, sem entrelinhas.
+
+### Estado dos markers e pendências
+
+- `specs/00027-app-proprio-do-prestador/`: `.completed` presente, `qc-report.md` BLOCKED, `.qc-passed` ausente, `manual-test.md` PENDING. `derive-completion-state` → `inconsistent` (esperado enquanto atestado pendente).
+- Pós-atestado humano: preencher atestado em `manual-test.md` (12 cenários → PASS), revalidar → gerar `.qc-passed`, virar E025 `[X]` em `TODO.md`, `specs/project-plan.md` (Progresso 24/25 → 25/25, `Concluída`) e status em `TECHNICAL.md`.
+- Features antigas (`00001`–`00026`) seguem `inconsistent` por digests históricos após as edições desta onda — pré-existente, não tocar.
+- `main` permanece em `49bb566`; nada promovido.
+
+### Próximo
+
+1. Atestado manual de SC-021/SC-026 (celular Chrome ou Playwright) → `.qc-passed` → status final em TODO/project-plan/TECHNICAL.
+2. E023 reaberta no plano: definir o que falta.
+3. `HYP-002` segue aberta até uso real (importação de acervo).
+
+## Sessão K — 25/11 (Wave 15 E024 + revisão PDD-008)
+
+### Objetivo e resultado
+
+- Wave 15 (E024 desempenho do prestador, feature `specs/00026-desempenho-do-prestador`) entregue: QC PASS, 21/21 tasks, checklists 24/24, backend 282/282 · smoke 253/253 · flutter 124/124 · audit 0. FR-029 ports reexecutado após o QC: 1/1 PASS com a porta 3001 livre.
+- Push em `dev`: `4cdf523..cee395b` (46 arquivos) com E024, reabertura documental do E023, 6 skills Flutter em `.opencode/skills/` e o registro da revisão de `PDD-008`. `main` permanece em `49bb566`.
+- Revisão de `PDD-008` (respostas do usuário): WhatsApp como canal de terceiro e reajuste automático permanecem fora; o usuário escolheu **app próprio** (carrega o app web e recebe mensagens) no lugar do WhatsApp; mobile (R6) entrou como épica P2 — **E025, Wave 16** (`specs/plan/E025.md`).
+
+### Decisões
+
+- E023 mantida reaberta no plano (escolha do usuário); código, spec e QC preservados.
+- Skills: 6/10 instaladas de `flutter/agent-plugins` (responsive layout, widget test, http, layout fix, go_router routing, json serialization); descartadas widget-preview, integration-test, localization, architecture-best-practices (confluiria com `provider` + camadas atuais).
+- Registro da PDD-008 em `docs/roadmap.md` (R5/R6 + seção de decisões com strikethrough estilo PDD-007), `specs/prd-discovery.md` (Decision Ledger, estado `revised 2026-11-25`), `specs/project-plan.md` (Wave 16, tabela de ondas, Uncovered Items) e `TODO.md`. `specs/prd.md` não foi editado (digest `prd_capability_digest` preservado).
+
+### Estado dos markers
+
+- Re-selagem pós-push em `00024`, `00025`, `00026`: baseline `cee395b`, repository state por caminho (6 arquivos sujos: 3 markers + 3 reports), manifests de `TODO.md`/`docs/roadmap.md`/`specs/project-plan.md` atualizados nos três reports (precedente `5aeb2db qa: atualiza digest de TODO.md no manifesto de QC de E016`); `node scripts/derive-completion-state.mjs` → `complete` nos três.
+- Features antigas (`00001`–`00023` fora dos três) seguem `inconsistent` por digests históricos — pré-existente, não tocar.
+- Os markers ficam sujos no working tree após o re-seal (padrão do repo; entram no próximo commit).
+
+### Próximo
+
+1. Wave 16 — E025 app próprio do prestador: kickoff do ciclo SDD quando o usuário pedir.
+2. E023 reaberta: definir o que falta (estender a régua, revisar escopo, ou só recolher o status).
+3. `HYP-002` segue aberta até uso real (importação de acervo).
+
+## Sessão J — 24/11 (Wave 12 E021 — dossiê documental do prestador)
+
+### Objetivo e resultado
+
+- Usuário autorizou "ok, wave 12". Ciclo SDD completo (Specify → Clarify → Plan → Checklist → Tasks → Analyze → Implement → QC) para a épica E021, feature `specs/00023-dossie-documental-do-prestador`, P1.
+- Push em `dev`; `main` permanece em `49bb5666b21383cc6144b33bee7d9a3f9097e6d1`. Escopo: `PDD-007` revisada na Wave 11; `PDD-008`/`PDD-009` não reabertas; `HYP-002` segue aberta até uso real.
+
+### Decisões
+
+- Clarify Q1: checklist configurável por finalidade em `purpose_document_requirements`, com `appliesTo` (`provider`/`worker`); sem itens ativos na finalidade, vale o ASO global.
+- Clarify Q2: documento vencido não desfaz vínculo nem tarefa existentes; a guarda vale só para vínculo novo e atribuição/reatribuição.
+- 3 tabelas novas (`provider_workers`, `provider_documents`, `purpose_document_requirements`), 0 dependência. Tipos INTEGER via `enums.js`.
+- Alertas reusam `extracted_alerts` com `source_kind='provider_document'`, `source_id=<documentId>:<window>`; dedup por `(contract_id, source_kind, source_id)`; remoção por documento com `LIKE '<id>:%'`.
+- Guarda única em `services/providerCompliance.js`: erro 400 `PROVIDER_DOCUMENTS_MISSING` com `missing[]` (`type`, `appliesTo`, `reason`, `workerName`); `assertProviderCompliant` roda antes de gravar em `linkPrestador` e `assertLinkedPrestador`.
+- `findValidDocument` exige `reviewed_at IS NOT NULL` e `valid_until >= hoje`; vigência igual a hoje conta como vigente.
+- API em `routes/providerDocuments.js` sob `/api/v2/providers`, com `decodeAndValidate` antes de `saveToUploads`; UI extraída em `provider_documents_api.dart`, `dossier_screen.dart` (492 linhas) e `dossier_checklist_screen.dart` (250).
+
+### Entregas
+
+- Backend: 3 DDLs/índices, serviços de conformidade e alertas, 8 endpoints + PATCH de trabalhador, guards em `contracts.js`/`tasks.js`, sincronização em `runExpirySweep`, seção 24 no `backend/test.sh`.
+- Frontend: dossiê com trabalhadores/documentos/conferência, checklist por finalidade, entrada `Dossiê` no rail para admin/gestor, 5 testes de widget.
+- Docs: `TECHNICAL.md`, `TODO.md`, `specs/project-plan.md` (Wave 12 concluída), `analysis-report.md` e `autopilot-log.md` da feature.
+
+### Evidências
+
+- 34/34 tasks `[X]`, 12/12 FR P1, 4/4 SC, 3/3 checklists (24/24 itens), 3 STFs resolvidos; gates spec/plan/tasks/provenance PASS após reconciliação de proveniência.
+- Bateria: `npm test` 244/244, `bash backend/test.sh` 253/253, `flutter test` 110/110, `flutter analyze lib test` 0 issues, `npm audit --audit-level=high` (backend) 0 vulnerabilidades. `npm audit` na raiz falha com `ENOLOCK` (sem lockfile).
+- QC real: `qc-report.md` com manifesto, `Overall Verdict: PASS`, `.completed` + `.qc-passed`; `derive-completion-state` = `complete`, 0 issues.
+
+### Commit/push
+
+- Commit `32b9c71924ddc9d1ed08c1dfa4c03e6a3f872c27` — `Wave 12: E021 dossie documental do prestador`; 39 arquivos.
+- Push: `71e8fc4..32b9c71  dev -> dev`. `main` intocada.
+- Pós-push: 7 features (00013, 00016, 00017, 00020, 00021, 00022, 00023) com manifestos e `.qc-passed` re-assinados no baseline `32b9c71`; os 12 arquivos do padrão pós-push (`compact.MD`, 6 `.qc-passed`, 5 `qc-report.md`) seguem modificados no working tree e não entram em commit novo.
+- Comando com token: `git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat .git_token)"; }; f' push origin dev`.
+
+## Sessão I — 24/11 (Wave 11 E020 — importação de acervo)
+
+### Objetivo e resultado
+
+- Usuário pediu para promover para `main` (concluído antes deste ciclo) e implementar a Wave 11. Escopo aprovado: `PDD-007` revisada; `PDD-008` e `PDD-009` não reabertas. `HYP-002` segue aberta até validação com uso real.
+- `main` permanece em `49bb566`; este ciclo termina em `dev`. Feature `specs/00022-importacao-acervo`, épica E020, P1.
+
+### Decisões
+
+- CSV/XLSX lidos por parser embutido com `zlib`: 0 dependência nova. `xlsx`, `read-excel-file` e `exceljs` rejeitados por advisories sem correção.
+- Prévia somente leitura; confirmação revalida o mesmo payload e grava em transação única. Linhas inválidas viram itens pulados no relatório; PDFs sem linha também são pulados.
+- `attachments.contract_id` entra por rebuild guardado, preservando ids/categorias/pais de E016/E018/E019. PDFs reaproveitam `saveToUploads`/`decodeAndValidate`; arquivos escritos são removidos se a transação reverter.
+- Rotas em `backend/src/routes/imports.js`, sob `/api/v2/contracts`, somente `admin`/`gestor`, com `authenticateToken → scopeDomain → requireRole` antes de ler o payload.
+- API Flutter extraída para `frontend/lib/services/imports_api.dart` (extensão de `ApiService`) para manter `api_service.dart` em 966 linhas. Tela dividida em `imports_screen.dart` (454) + `imports_screen_report.dart` (66) para respeitar o limite de 500 linhas.
+- Limites: 500 linhas e 4 MB por planilha, 2 MB por PDF.
+
+### Entregas
+
+- Backend: `GET /contracts/import/template`, `POST /contracts/import/preview` (com `detectHeaders` para mapear colunas), `POST /contracts/import/confirm`; parser CSV/XLSX, migração de `attachments`, fluxo HTTP no smoke.
+- Frontend: tela em cinco etapas (arquivo → mapeamento → prévia → confirmação → relatório), entrada `Importar` no rail de admin/gestor, 3 testes de widget com seams de rede e de diálogo.
+- Docs: `TECHNICAL.md`, `TODO.md`, `specs/project-plan.md` (Wave 11 concluída), `analysis-report.md` e `autopilot-log.md` da feature.
+
+### Evidências
+
+- 32/32 tasks `[X]`, 9/9 FR P1, 4/4 SC, 3/3 checklists (24/24 itens); gates `evaluateSpecGate`, `evaluatePlanGate`, `evaluateTasksGate` e `evaluateCheckedTaskProvenance` PASS.
+- Bateria: parser 5/5, migração 17/17, rotas 9/9, `npm test` 227/227, `bash backend/test.sh` 218/218, `flutter test` 105/105, `flutter analyze lib test` 0 issues, `npm audit --audit-level=high` em `backend/` 0 vulnerabilidades.
+- QC real: `qc-report.md` com 35 linhas de manifesto, `Overall Verdict: PASS`, `.completed` + `.qc-passed` no baseline `0a60319`; `derive-completion-state` = `complete`, 0 issues.
+
+### Commit/push
+
+- Commit `71e8fc47fbe501592210ea85e58591ca60d24f64` — `Wave 11: E020 importacao de acervo com previa e confirmacao atomica`; 33 arquivos, 2599 inserções, 24 remoções.
+- Push: `0a60319..71e8fc4  dev -> dev`. `main` intocada em `49bb5666b21383cc6144b33bee7d9a3f9097e6d1`.
+- Pós-push: 6 features (00013, 00016, 00017, 00020, 00021, 00022) com manifestos e `.qc-passed` re-assinados no baseline `71e8fc4`; `derive-completion-state` = `complete` em todas. Markers ficam modificados no working tree (padrão do repo).
+- Unit tests gate preservado: `npm test` 227/227 verde no momento do push. Nenhuma promoção para `main` neste ciclo.
+
+## Promoção dev → main — 23/11
+
+- Gate de produção PASS: `npm test` 212/212, `bash backend/test.sh` 201/201, `flutter test` 102/102, `flutter analyze lib test` 0 issues, `npm audit --audit-level=high` 0 vulnerabilidades.
+- `main` tinha 2 commits próprios (`527d689` merge do PR #1, `3c00d74` promoção E017); o 2º pai de `3c00d74` (`3ca7d21`) já estava em `dev`. Merge `--no-ff` limpo, sem conflitos.
+- Commit de promoção `49bb566` — `Promotion dev → main: E018 (00020) previsibilidade financeira + E019 (00021) gestão documental (Waves 9-10)`; 143 arquivos, 13097 inserções, 383 remoções.
+- Push: `3c00d74..49bb566  main -> main`. `dev` permanece `0a60319`; markers locais seguem no baseline de `dev`.
+- Comando com token: `git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat .git_token)"; }; f' push origin main`.
+
+## Sessão H — 23/11 (limpeza técnica 00013 + Wave 10 E019)
+
+### Objetivo e resultado
+
+- Usuário pediu "limpeza técnica primeiro, depois Wave 10". Limpeza: prosa de migração do CHECK `users` em `specs/00013-e011-auditoria-classificacao` alinhada ao rebuild; IDs, P1 `FR-001`..`FR-007` e snapshot preservados; spec 10195 B, data-model 3057 B; gate PASS; QC revalidado. Commit `0ec34ad` em `dev`.
+- Wave 10 confirmada: gestão documental do contrato, P2, autopilot completo. Épica E019 / feature `specs/00021-gestao-documental-contrato`.
+
+### Decisões
+
+- 0 tabela nova. `attachments` ganha `reviewed_by`/`reviewed_at` por rebuild guardado, preservando ids, categorias, `message_id` e `payment_id`.
+- Origem documental derivada de `message_id`/`payment_id`; tarefa é a origem padrão.
+- Reaproveita `attachments`, `document_analyses`, categorias e alertas de E016; sem dependência nova. Não reabre PDD-008 (reajuste por índice) nem PDD-009 (assinatura eletrônica) sem revisão do PRD.
+- Rotas em `backend/src/routes/documents.js`, registradas em `backend/src/server.js` (não existe `routes/index.js`); `scopeDomain()` chamado como fábrica.
+- UI extraída em `part` (`contract_detail_screen_documents.dart`), seção restrita a admin/gestor, `ExpansionTile` fechado com `ConstrainedBox(maxHeight: 180)` + `SingleChildScrollView`; bloco superior da tela envolto em `Flexible`/`SingleChildScrollView` para evitar overflow no teste de nav.
+- Spec toda P2 (`FR-064`..`FR-070`); Clarify skipado (0 `NEEDS CLARIFICATION`, 0 STF); `AUTOPILOT=true`.
+
+### Entregas
+
+- Backend: 3 endpoints (`GET /contracts/:id/documents`, `PATCH .../documents/:attachmentId`, `POST .../documents/:attachmentId/review`), migration em `database.js`, smoke em `backend/test.sh`, 4 testes HTTP.
+- Frontend: `getContractDocuments()`, `updateDocumentCategory()`, `reviewDocument()`, `_DocumentsSection`, hook protegido por papel; 4 testes de widget.
+- Docs: `TECHNICAL.md`, `README.md`, `TODO.md`, `specs/project-plan.md` (Wave 10 concluída, 19/21 épicos).
+
+### Evidências
+
+- 25/25 tasks `[X]`, 7/7 FR P2, `AD-001`..`AD-007` referenciados, 3/3 checklists (24/24 itens).
+- Gates PASS: `evaluateSpecGate`, `evaluatePlanGate`, `evaluateTasksGate`, `evaluateCheckedTaskProvenance`; `derive-completion-state` = `complete`.
+- Bateria: migration 16/16, rotas 4/4, widgets 4/4, `npm test` 212/212, `bash backend/test.sh` 201/201, `flutter test` 102/102, `flutter analyze lib test` 0 issues, `npm audit --audit-level=high` 0 vulnerabilidades.
+- QC real: `qc-report.md` com 23 linhas de manifesto, `Overall Verdict: PASS`, `.completed` + `.qc-passed` emitidos.
+
+### Push
+
+- Commits `b860ebd` + `39a3eaa` (pesquisa/roadmap) e `0a60319` (E019 completo) em `origin/dev`; `main` intocada em `3c00d744`.
+- Push com token: `git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat .git_token)"; }; f' push origin dev` → `89c2304..0a60319  dev -> dev`.
+- Pós-push: 5 features (00013, 00016, 00017, 00020, 00021) com QC re-assinado no baseline `0a60319`; `derive-completion-state` = `complete` em todos. Markers ficam modificados no working tree (padrão do repo).
 
 ## Sessão G — 23/11 (pesquisa de mercado refeita)
 

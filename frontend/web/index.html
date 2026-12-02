@@ -7,7 +7,33 @@
   <meta name="description" content="Gestão de Contratos de Terceiros — MVP">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4338CA">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>Gestão de Contratos</title>
+  <script>
+    // 00027 E025 (FR-117): registro do casco PWA. O bootstrap do Flutter
+    // (flutter_bootstrap.js) só chama navigator.serviceWorker.register quando
+    // já existe uma inscrição, e aponta para flutter_service_worker.js — sem a
+    // trava abaixo o casco do app seria trocado a cada segunda carga. Toda
+    // chamada para o service worker do Flutter é reescrita para sw.js, que é o
+    // service worker de verdade; a primeira carga o registra diretamente.
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var original = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = function (scriptURL, options) {
+        var target = String(scriptURL);
+        if (target.indexOf('flutter_service_worker.js') !== -1) {
+          target = 'sw.js';
+        }
+        return original(target, options);
+      };
+      window.addEventListener('load', function () {
+        original('sw.js').catch(function () {});
+      });
+    })();
+  </script>
+  <script src="push_bridge.js" defer></script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

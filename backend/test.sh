@@ -144,6 +144,18 @@ jcount_true() { # array_key bool_key -> rows where the key is strictly true
   ' "$RESP_FILE" "$1" "$2"
 }
 
+jlen() { # array_key -> number of elements in that array
+  node -e '
+    const fs = require("fs");
+    let rows = [];
+    try {
+      const doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      rows = doc[process.argv[2]] || [];
+    } catch (_) { rows = []; }
+    process.stdout.write(String(Array.isArray(rows) ? rows.length : 0));
+  ' "$RESP_FILE" "$1"
+}
+
 # --- start server -----------------------------------------------------------
 export DATA_DIR
 export PORT
@@ -761,6 +773,204 @@ api GET "/api/v2/contracts/$CONTRACT_ID/documents" "" "$PRESTADOR_TOKEN"
 check_http "biblioteca negada a prestador" 403
 api POST "/api/v2/contracts/$CONTRACT_ID/documents/$DOC_ATTACH_ID/review" '{}' "$PRESTADOR_TOKEN"
 check_http "conferencia negada a prestador" 403
+
+# 00022 (E020): importação de acervo — template, prévia somente leitura e
+# confirmação atômica com PDF em massa. Nenhuma dependência nova.
+api GET "/api/v2/contracts?limit=200" "" "$ADMIN_TOKEN"
+CONTRACTS_BEFORE="$(jget total)"
+
+api GET "/api/v2/contracts/import/template" "" "$USER_TOKEN"
+check_http "template de acervo (gestor)" 200
+check_val "template com cabecalhos" "1" "$(printf '%s' "$BODY" | grep -c '^name,start_date,forecast_date')"
+api GET "/api/v2/contracts/import/template" "" "$PRESTADOR_TOKEN"
+check_http "template negado a prestador" 403
+
+IMPORT_HEADERS='name;start_date;forecast_date;object;purpose;provider;perpetual'
+IMPORT_CSV_B64="$(printf '%s\n%s\n%s\n' "$IMPORT_HEADERS" 'Acervo Um;2026-01-01;2026-12-31;Servico;;;' 'Acervo Dois;data-invalida;2026-12-31;Servico;;;' | base64 -w0)"
+IMPORT_MAPPING='{"name":"name","start_date":"start_date","forecast_date":"forecast_date","object":"object","purpose":"purpose","provider":"provider","perpetual":"perpetual"}'
+IMPORT_PDF_B64="$(printf '%%PDF-1.4 smoke' | base64 -w0)"
+
+api POST "/api/v2/contracts/import/preview" "{\"fileName\":\"acervo.csv\",\"dataBase64\":\"$IMPORT_CSV_B64\",\"mapping\":$IMPORT_MAPPING}" "$USER_TOKEN"
+check_http "previa de acervo" 200
+check_val "previa conta linhas" "2" "$(jget total)"
+check_val "previa conta validas" "1" "$(jget valid)"
+check_val "previa conta invalidas" "1" "$(jget invalid)"
+check_val "erro por campo na previa" "start_date" "$(jget rows.1.errors.0.field)"
+api GET "/api/v2/contracts?limit=200" "" "$ADMIN_TOKEN"
+check_val "previa nao grava contrato" "$CONTRACTS_BEFORE" "$(jget total)"
+
+api POST "/api/v2/contracts/import/preview" "{\"fileName\":\"acervo.csv\",\"dataBase64\":\"$IMPORT_CSV_B64\",\"mapping\":{\"name\":\"name\"}}" "$USER_TOKEN"
+check_http "mapeamento incompleto" 400
+check_val "code do mapeamento" "IMPORT_MAPPING_REQUIRED" "$(jget code)"
+
+api POST "/api/v2/contracts/import/confirm" "{\"fileName\":\"acervo.csv\",\"dataBase64\":\"$IMPORT_CSV_B64\",\"mapping\":$IMPORT_MAPPING,\"pdfs\":[{\"name\":\"Acervo Um.pdf\",\"dataBase64\":\"$IMPORT_PDF_B64\"},{\"name\":\"Sem Linha.pdf\",\"dataBase64\":\"$IMPORT_PDF_B64\"}]}" "$ADMIN_TOKEN"
+check_http "confirmacao da importacao" 201
+check_val "contratos criados na confirmacao" "1" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String(JSON.parse(d).created.length)))')"
+check_val "pdf anexado ao contrato" "1" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String(JSON.parse(d).attached.length)))')"
+check_val "pdf sem linha e pulado" "no matching imported row" "$(jget skippedPdfs.0.reason)"
+api GET "/api/v2/contracts?limit=200" "" "$ADMIN_TOKEN"
+check_val "contrato importado persistido" "$((CONTRACTS_BEFORE + 1))" "$(jget total)"
+api GET "/api/v2/contracts/$CONTRACT_ID/documents" "" "$ADMIN_TOKEN"
+check_val "importacao nao apaga anexos existentes" "1" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>{const rows=JSON.parse(d).documents||[];process.stdout.write(String(rows.filter(r=>r.id===Number(process.argv[1])).length));})' "$DOC_ATTACH_ID")"
+
+# --- 24. Dossiê documental do prestador (00023 / E021) ----------------------
+echo ""
+echo "=== 24. Dossiê documental do prestador (E021) ==="
+
+api POST /api/v2/users '{"name":"Dossier Provider","username":"dossier.provider","email":"dossier-provider@example.com","password":"Secret9!","role":"prestador"}' "$ADMIN_TOKEN"
+check_http "POST /api/v2/users (prestador do dossiê)" 201
+E021_PROVIDER_ID="$(jget user.id)"
+
+api POST /api/v2/contracts "{\"name\":\"E021 Smoke\",\"purpose_id\":$PURPOSE_V2_ID,\"start_date\":\"2026-01-01\",\"forecast_date\":\"2027-12-31\"}" "$ADMIN_TOKEN"
+check_http "POST /api/v2/contracts (E021)" 201
+E021_CONTRACT_ID="$(jget contract.id)"
+
+# Checklist global: ASO do prestador, aplicável a qualquer finalidade.
+api POST /api/v2/providers/requirements '{"type":"ASO","appliesTo":"provider"}' "$ADMIN_TOKEN"
+check_http "POST /api/v2/providers/requirements" 201
+E021_REQ_ID="$(jget requirement.id)"
+check_val "requisito global sem finalidade" "null" "$(jget requirement.purposeId)"
+
+api POST "/api/v2/contracts/$E021_CONTRACT_ID/providers" "{\"user_id\":$E021_PROVIDER_ID}" "$ADMIN_TOKEN"
+check_http "vínculo recusado sem ASO vigente" 400
+check_val "motivo do vínculo recusado" "PROVIDER_DOCUMENTS_MISSING" "$(jget code)"
+check_nonempty "missing explica o documento" "$(jget missing.0.type)"
+
+E021_ASO_30="$(date -d '+30 days' +%F)"
+E021_PDF="$(printf '%%PDF-1.4 dossie' | base64 -w0)"
+api POST "/api/v2/providers/$E021_PROVIDER_ID/documents" "{\"type\":\"ASO\",\"number\":\"ASO-E021\",\"validUntil\":\"$E021_ASO_30\",\"fileName\":\"aso.pdf\",\"dataBase64\":\"$E021_PDF\"}" "$ADMIN_TOKEN"
+check_http "POST /api/v2/providers/:id/documents" 201
+E021_DOC_ID="$(jget document.id)"
+check_val "documento começa sem conferência" "null" "$(jget document.reviewedAt)"
+
+api PATCH "/api/v2/providers/$E021_PROVIDER_ID/documents/$E021_DOC_ID" '{"review":{}}' "$ADMIN_TOKEN"
+check_http "conferência do documento" 200
+check_nonempty "conferência registra autor" "$(jget document.reviewedBy)"
+
+api POST "/api/v2/contracts/$E021_CONTRACT_ID/providers" "{\"user_id\":$E021_PROVIDER_ID}" "$ADMIN_TOKEN"
+check_http "vínculo aceito após conferência" 201
+
+api POST "/api/v2/providers/$E021_PROVIDER_ID/workers" '{"name":"João da Silva","role":"Eletricista"}' "$ADMIN_TOKEN"
+check_http "POST /api/v2/providers/:id/workers" 201
+E021_WORKER_ID="$(jget worker.id)"
+
+api POST /api/v2/providers/requirements "{\"purposeId\":$PURPOSE_V2_ID,\"type\":\"NR-35\",\"appliesTo\":\"worker\"}" "$ADMIN_TOKEN"
+check_http "requisito por finalidade e trabalhador" 201
+
+api POST "/api/v2/contracts/$E021_CONTRACT_ID/tasks" "{\"title\":\"E021 sem NR-35\",\"assignee_id\":$E021_PROVIDER_ID}" "$ADMIN_TOKEN"
+check_http "atribuição recusada sem NR-35 do trabalhador" 400
+check_val "motivo da atribuição recusada" "PROVIDER_DOCUMENTS_MISSING" "$(jget code)"
+check_val "recusa aponta o trabalhador" "worker" "$(jget missing.0.appliesTo)"
+check_nonempty "recusa aponta o nome" "$(jget missing.0.workerName)"
+
+api POST "/api/v2/providers/$E021_PROVIDER_ID/documents" "{\"workerId\":$E021_WORKER_ID,\"type\":\"NR-35\",\"number\":\"NR35-E021\",\"validUntil\":\"$E021_ASO_30\",\"fileName\":\"nr35.pdf\",\"dataBase64\":\"$E021_PDF\"}" "$ADMIN_TOKEN"
+check_http "NR-35 do trabalhador anexada" 201
+E021_NR_ID="$(jget document.id)"
+api PATCH "/api/v2/providers/$E021_PROVIDER_ID/documents/$E021_NR_ID" '{"review":{}}' "$ADMIN_TOKEN"
+check_http "conferência da NR-35" 200
+
+api POST "/api/v2/contracts/$E021_CONTRACT_ID/tasks" "{\"title\":\"E021 com documentação\",\"assignee_id\":$E021_PROVIDER_ID}" "$ADMIN_TOKEN"
+check_http "atribuição aceita com documentação" 201
+E021_TASK_ID="$(jget task.id)"
+check_nonempty "tarefa gravada" "$E021_TASK_ID"
+
+api GET "/api/v2/providers/$E021_PROVIDER_ID/dossier" "" "$ADMIN_TOKEN"
+check_http "GET /api/v2/providers/:id/dossier" 200
+check_val "dossiê lista os dois documentos" "2" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String((JSON.parse(d).documents||[]).length)))')"
+check_val "dossiê lista o trabalhador" "1" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String((JSON.parse(d).workers||[]).length)))')"
+
+# Alerta antecedente: ASO e NR-35 a 30 dias viram linhas provider_document.
+api POST /api/v2/alerts/sweep '{}' "$ADMIN_TOKEN"
+check_http "varredura de alertas (E021)" 200
+api GET /api/v2/alerts/panel "" "$ADMIN_TOKEN"
+check_http "painel de alertas (E021)" 200
+check_val "documentos em janelas geram alertas" "2" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String((JSON.parse(d).extracted||[]).filter(r=>r.source_kind==="provider_document"&&r.contract_id===Number(process.argv[1])).length)))' "$E021_CONTRACT_ID")"
+
+api POST /api/v2/alerts/sweep '{}' "$ADMIN_TOKEN"
+check_http "varredura repetida (E021)" 200
+api GET /api/v2/alerts/panel "" "$ADMIN_TOKEN"
+check_val "varredura repetida não duplica" "2" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String((JSON.parse(d).extracted||[]).filter(r=>r.source_kind==="provider_document"&&r.contract_id===Number(process.argv[1])).length)))' "$E021_CONTRACT_ID")"
+
+E021_FUTURE="$(date -d '+400 days' +%F)"
+api PATCH "/api/v2/providers/$E021_PROVIDER_ID/documents/$E021_DOC_ID" "{\"validUntil\":\"$E021_FUTURE\"}" "$ADMIN_TOKEN"
+check_http "regularização da ASO" 200
+api PATCH "/api/v2/providers/$E021_PROVIDER_ID/documents/$E021_NR_ID" "{\"validUntil\":\"$E021_FUTURE\"}" "$ADMIN_TOKEN"
+check_http "regularização da NR-35" 200
+api POST /api/v2/alerts/sweep '{}' "$ADMIN_TOKEN"
+check_http "varredura após regularização" 200
+api GET /api/v2/alerts/panel "" "$ADMIN_TOKEN"
+check_val "regularização remove os alertas" "0" "$(printf '%s' "$BODY" | node -e 'let d="";process.stdin.on("data",c=>d+=c);process.stdin.on("end",()=>process.stdout.write(String((JSON.parse(d).extracted||[]).filter(r=>r.source_kind==="provider_document"&&r.contract_id===Number(process.argv[1])).length)))' "$E021_CONTRACT_ID")"
+
+api DELETE "/api/v2/providers/requirements/$E021_REQ_ID" "" "$ADMIN_TOKEN"
+check_http "DELETE /api/v2/providers/requirements/:id" 200
+
+# --- 25. Push: aparelhos e canal do app (00027 / E025) ----------------------
+echo ""
+echo "=== 25. Push (00027 / E025) ==="
+
+# FR-119: chave pública VAPID servida pelo app (base64url, 87 caracteres).
+api GET /api/v2/push/public-key "" "$ADMIN_TOKEN"
+check_http "GET /api/v2/push/public-key" 200
+PUSH_PK="$(jget publicKey)"
+check_nonempty "chave pública VAPID" "$PUSH_PK"
+check_val "chave pública em base64url (87 chars)" "87" "${#PUSH_PK}"
+api GET /api/v2/push/public-key "" "$ADMIN_TOKEN"
+check_val "chave pública estável entre leituras" "$PUSH_PK" "$(jget publicKey)"
+
+# FR-119/FR-126: o dono registra, lista e remove o próprio aparelho.
+PUSH_ENDPOINT='https://fcm.googleapis.com/fcm/send/smoke-00027'
+PUSH_KEYS='{"p256dh":"BMsmokep256dhvalue0000000000000000000000","auth":"BMsmokeauthvalue0000000000000000"}'
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}" "$ADMIN_TOKEN"
+check_http "POST /api/v2/push/subscriptions" 201
+PUSH_SUB_ID="$(jget subscription.id)"
+check_nonempty "inscrição gravada" "$PUSH_SUB_ID"
+
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_http "GET /api/v2/push/subscriptions" 200
+check_val "dono lista o próprio aparelho" "1" "$(jlen subscriptions)"
+
+# mesmo endpoint re-registrado não duplica (upsert preserva o id)
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}" "$ADMIN_TOKEN"
+check_http "POST /subscriptions (mesmo endpoint)" 201
+check_val "upsert preserva o id do aparelho" "$PUSH_SUB_ID" "$(jget subscription.id)"
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "aparelho não duplica" "1" "$(jlen subscriptions)"
+
+# domínio 2 nunca enxerga o aparelho do domínio 1 (banco por domínio)
+api GET /api/v2/push/subscriptions "" "$ADMIN2_TOKEN"
+check_http "GET /subscriptions (domínio 2)" 200
+check_val "domínio 2 não vê aparelho alheio" "0" "$(jlen subscriptions)"
+
+# payload inválido => 400 com code estável, sem escrita
+api POST /api/v2/push/subscriptions '{"endpoint":"http://insecure.example/push","keys":{"p256dh":"aaaaaaaaaaaa","auth":"bbbbbbbbbbbb"}}' "$ADMIN_TOKEN"
+check_http "POST /subscriptions (endpoint http)" 400
+check_val "code PUSH_ENDPOINT_INVALID" "PUSH_ENDPOINT_INVALID" "$(jget code)"
+api POST /api/v2/push/subscriptions '{"endpoint":"https://fcm.googleapis.com/fcm/send/sem-chaves","keys":{}}' "$ADMIN_TOKEN"
+check_http "POST /subscriptions (sem keys)" 400
+check_val "code PUSH_KEYS_INVALID" "PUSH_KEYS_INVALID" "$(jget code)"
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "400 não grava aparelho" "1" "$(jlen subscriptions)"
+
+# guards: sessão exigida e matriz de papéis da tela Notificações (AD-008)
+api GET /api/v2/push/public-key
+check_http "GET /push/public-key (sem token)" 401
+api GET /api/v2/push/public-key "" "$SYS_TOKEN"
+check_http "GET /push/public-key (system_admin)" 403
+api POST /api/v2/push/subscriptions "{\"endpoint\":\"$PUSH_ENDPOINT\",\"keys\":$PUSH_KEYS}"
+check_http "POST /subscriptions (sem token)" 401
+api GET /api/v2/push/subscriptions "" "$SYS_TOKEN"
+check_http "GET /subscriptions (system_admin)" 403
+
+# FR-126: aparelho alheio responde 404; o dono remove com 204
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$USER_TOKEN"
+check_http "DELETE /subscriptions (outro usuário)" 404
+check_val "code PUSH_SUBSCRIPTION_NOT_FOUND" "PUSH_SUBSCRIPTION_NOT_FOUND" "$(jget code)"
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$ADMIN_TOKEN"
+check_http "DELETE /subscriptions (dono)" 204
+api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
+check_val "aparelho removido" "0" "$(jlen subscriptions)"
+api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$ADMIN_TOKEN"
+check_http "DELETE /subscriptions (removido de novo)" 404
 
 # --- summary ----------------------------------------------------------------
 echo ""

@@ -3,9 +3,9 @@
 ## Status do estado atual
 
 - Repositório em desenvolvimento na branch `dev`.
-- Última feature entregue: `E019` — gestão documental do contrato (biblioteca sobre `attachments`, filtros, categoria e conferência com autor/data).
-- Feature anterior: `E018` — previsibilidade financeira por contrato (parcelas, pagamentos com comprovante, indicadores e exportação CSV/PDF).
-- Situação: `E015`, `E016`, `E018` e `E019` concluídos e validados; `E019` com QC PASS em 2026-11-23. Nenhuma promoção `dev` → `main` neste ciclo.
+- Última feature entregue: `E021` — dossiê documental do prestador (trabalhadores, documentos com vigência, checklist por finalidade e guarda de vínculo e atribuição).
+- Feature anterior: `E020` — importação de acervo (prévia e confirmação de CSV/XLSX com anexos).
+- Situação: `E015`, `E016`, `E018`, `E019`, `E020`, `E021`, `E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados; `E025` (app próprio do prestador) implementado em 2026-11-26, com QC em execução. Nenhuma promoção `dev` → `main` neste ciclo.
 
 ## Arquitetura
 
@@ -60,6 +60,59 @@ Regras do E017:
 - `POST /api/v2/contracts/:id/documents/:attachmentId/review` — marca como conferido com autor e data; idempotente.
 
 Somente `admin` e `gestor` do domínio. Nenhuma tabela nova: `attachments` ganha `reviewed_by`/`reviewed_at` por rebuild guardado que preserva ids, categorias, `message_id` e `payment_id`.
+
+#### Importação de acervo (E020)
+
+- `GET /api/v2/contracts/import/template` — CSV versionado com as sete colunas aceitas (`name`, `start_date`, `forecast_date`, `object`, `purpose`, `provider`, `perpetual`).
+- `POST /api/v2/contracts/import/preview` — recebe `fileName`, `dataBase64` e `mapping`; com `detectHeaders: true` devolve só os cabeçalhos. Caso contrário classifica cada linha e devolve `total`, `valid`, `invalid` e `errors` por campo. Não grava nada.
+- `POST /api/v2/contracts/import/confirm` — revalida o mesmo payload, grava as linhas válidas em uma transação e anexa os PDFs recebidos em `pdfs[]` (`name` + `dataBase64`). Devolve `created`, `skipped`, `attached` e `skippedPdfs`.
+
+Somente `admin` e `gestor` do domínio, com `authenticateToken → scopeDomain → requireRole` antes de ler o payload. CSV e XLSX são lidos por parser embutido (`zlib`), sem dependência nova. Limites: 500 linhas e 4 MB por planilha, 2 MB por PDF. `attachments.contract_id` entra por rebuild guardado; a transação remove do disco os PDFs escritos se o banco reverter.
+
+#### Dossiê documental do prestador (E021)
+
+- `GET /api/v2/providers/:id/dossier` — trabalhadores, documentos e conformidade; aceita `?purposeId=`. Prestador só lê o próprio registro.
+- `POST /api/v2/providers/:id/workers` — cadastra trabalhador com `name` e `role`; `PATCH /api/v2/providers/:id/workers/:workerId` alterna `active`.
+- `POST /api/v2/providers/:id/documents` — anexa ASO, NR-10, NR-35, certidão ou outro com `type`, `number`, `validUntil`, `fileName` e `dataBase64`; `workerId` opcional (ausente = documento do prestador).
+- `PATCH /api/v2/providers/:id/documents/:docId` — altera `number`/`validUntil` e registra conferência com autor e data via `review: {}`; `DELETE` remove o documento e seus alertas.
+- `GET|POST /api/v2/providers/requirements` e `DELETE /api/v2/providers/requirements/:reqId` — checklist por finalidade, com `type` e `appliesTo` (`provider` ou `worker`). Item sem `purposeId` é global.
+
+Escrita restrita a `admin` e `gestor`; leitura também para `prestador` no próprio dossiê. Vínculo (`POST /api/v2/contracts/:id/providers`) e atribuição/reatribuição (`POST /api/v2/contracts/:id/tasks`, `PUT /api/v2/tasks/:id`) avaliam o checklist antes de gravar e respondem 400 com `code=PROVIDER_DOCUMENTS_MISSING` e `missing[]` quando falta documento vigente e conferido. Documento que vence depois não desfaz vínculo, tarefa ou histórico. A varredura de E004 publica alertas `provider_document` em `extracted_alerts` e os remove na regularização ou no fim do vínculo.
+
+#### Régua de notificação configurável (E023 — reaberta no plano)
+
+- `GET /api/v2/alerts/rules` — réguas ativas e etapas do domínio.
+- `PUT /api/v2/alerts/rules/:eventType` — cria ou ajusta régua com até cinco lembretes e intervalo em dias.
+- `PATCH /api/v2/alerts/rules/:eventType` — ativa ou desativa sem apagar eventos.
+- `GET /api/v2/alerts/panel` — painel acrescido de `rules` e `reminders`.
+
+Duas tabelas por domínio (`notification_rules`, `notification_rule_steps`) e colunas aditivas em `alert_events`, com `alert_event_channels` para a trilha por canal. As etapas derivam das janelas ativas de E004, da menor para a maior, respeitando o intervalo; a configuração é lida uma vez por varredura. Cada lembrete tem identidade estável por `(alerta, evento, etapa, canal)`, com `UNIQUE` antes do envio. Entrega só por aviso no aplicativo (`emitDomainEvent`) e e-mail opt-in de E010 (`notify`); falha de SMTP marca `failed` sem derrubar o aviso interno. Escrita restrita a admin e gestor. WhatsApp segue fora, condicionado a `PDD-008`.
+
+#### Desempenho do prestador (E024 — concluída)
+
+- `GET /api/v2/providers/performance` — nota, componentes e ocorrências por prestador no período.
+
+A nota é calculada sob demanda, sem tabela nova: agrega o vínculo de E002, conclusões e reaberturas de E003, decisões e manutenções de E012 e indicadores de atraso de E017, no domínio corrente. Cada ocorrência carrega `type`, `date`, `taskId` e `reason` opcional, com origem em `task_history`. Leitura restrita a admin e gestor; prestador não acessa a nota nesta épica. SLA configurável, avaliação manual e app mobile seguem fora (`PDD-008`).
+
+#### Agenda de manutenção preventiva (E022 — concluída)
+
+- `GET /api/v2/contracts/:id/maintenance-schedules` — regras e ocorrências geradas do contrato.
+- `POST /api/v2/contracts/:id/maintenance-schedules` — cria regra com `title`, `intervalDays` (1–365), `startDate`, `assigneeId` opcional e `leadDays` (0–90).
+- `PATCH /api/v2/contracts/:id/maintenance-schedules/:ruleId` — edita ou inativa a regra, registrando autor e data.
+- `POST /api/v2/maintenance/sweep` — acionamento manual da varredura, com contadores de criadas e ignoradas.
+
+Duas tabelas por domínio (`maintenance_rules`, `maintenance_occurrences`) com chave estável `UNIQUE(rule_id, due_date)`. A grade é fixa, ancorada em `startDate`; datas passadas e além de 90 dias são ignoradas. Cada ocorrência gera uma tarefa de E003 (`A Fazer`) e um alerta `maintenance_schedule` em `extracted_alerts`, deduplicado por contrato, origem e janela. As janelas efetivas são as do domínio acrescidas de `leadDays`. Geração e sincronização de alertas rodam na mesma transação por domínio, no worker boot/hora e no acionamento manual. Editar ou inativar a regra não apaga tarefas, ocorrências nem histórico.
+
+#### App próprio do prestador (E025 — implementado em 2026-11-26)
+
+- `GET /api/v2/push/public-key` — chave pública VAPID do aplicativo, gerada e persistida na primeira leitura.
+- `GET /api/v2/push/subscriptions` — aparelhos inscritos do usuário da sessão.
+- `POST /api/v2/push/subscriptions` — grava a inscrição (`endpoint` https, `keys.p256dh` e `keys.auth`); payload inválido responde 400 com `code` estável antes de qualquer escrita.
+- `DELETE /api/v2/push/subscriptions/:id` — remove um aparelho do dono; alheio ou inexistente responde 404 com `PUSH_SUBSCRIPTION_NOT_FOUND`.
+
+Todas as rotas exigem JWT, escopo do domínio da sessão e papel admin, gestor ou prestador (mesma matriz da tela). PWA instalável sobre a web app: `frontend/web/manifest.json` com ícones de 192/512 px, `frontend/web/sw.js` (shell em cache `app-shell-v1`, nunca armazena `/api` nem `/uploads`, `notificationclick` abre o destino em janela same-origin) e registro travado em `frontend/web/index.html`. A tela `Notificações` no rail (admin, gestor, prestador) ativa e cancela notificações com estado visível e lista os aparelhos do usuário.
+
+Nova tabela por domínio `push_subscriptions` (endpoint único, índice em `user_id`); o par VAPID fica em `platform_settings` no banco da plataforma; `alert_event_channels` ganhou o canal `push` no CHECK, com as linhas preservadas. Atribuição e reatribuição de tarefa (`notifyAssignment` em `routes/tasks.js`) e a régua de E023 disparam o envio best-effort via `web-push` com `sendFn` injetável e timeout de 5 s; inscrição morta (404/410) é removida em silêncio e falha de envio não interrompe o fluxo de origem. Sem inscrição ativa o canal fica `skipped` e in-app/e-mail não mudam. Android nativo, FCM e WebView ficaram fora na Clarify de 2026-11-26 (`PDD-008`).
 
 #### Tarefas
 - `GET /api/v2/tasks` — listar tarefas
@@ -249,6 +302,11 @@ frontend/lib/
 - `TECHNICAL.md`: status atualizado para `E016` em progresso em 2026-11-21, após refinamento do plano.
 - `TECHNICAL.md`: status atualizado para `E016` concluído em 2026-11-21, após as suítes verdes e o QC.
 - `TECHNICAL.md`: status atualizado para `E019` concluído em 2026-11-23, após as suítes verdes e o QC; endpoints documental adicionados.
+- `TECHNICAL.md`: status atualizado para `E022` em progresso em 2026-11-24, após o plano validado; endpoints de agenda documentados.
+- `TECHNICAL.md`: status atualizado para `E022` concluído e `E023` em progresso em 2026-11-24, após o plano da régua validado; endpoints da régua documentados.
+- `TECHNICAL.md`: status de `E023` reaberto no plano em 2026-11-25; implementação e QC mantidos.
+- `TECHNICAL.md`: Wave 15 concluída em 2026-11-25 para E024, com endpoint de desempenho do prestador documentado e QC PASS.
+- `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

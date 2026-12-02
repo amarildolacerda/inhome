@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets(
-      'SC-005 admin abre Dashboard, Vencimentos, Projetos, Usuários, Convites e Finalidades',
+      'SC-005 admin abre Dashboard, Vencimentos, Projetos, Usuários, Convites, Finalidades, Importar e Dossiê',
       (tester) async {
     final labels = await openShellFor(tester, 'admin');
 
@@ -61,14 +61,18 @@ void main() {
       'Usuários',
       'Convites',
       'Finalidades',
+      'Importar',
+      'Dossiê',
+      'Desempenho',
       'Chat',
+      'Notificações',
       'Auditoria',
     ]);
     expect(find.text('Minhas Tarefas'), findsNothing);
   });
 
   testWidgets(
-      'SC-005 gestor abre Dashboard, Vencimentos, Projetos, Usuários e Convites',
+      'SC-005 gestor abre Dashboard, Vencimentos, Projetos, Usuários, Convites, Importar e Dossiê',
       (tester) async {
     final labels = await openShellFor(tester, 'gestor');
 
@@ -78,7 +82,11 @@ void main() {
       'Projetos',
       'Usuários',
       'Convites',
+      'Importar',
+      'Dossiê',
+      'Desempenho',
       'Chat',
+      'Notificações',
       'Auditoria',
     ]);
     expect(find.text('Finalidades'), findsNothing);
@@ -92,16 +100,18 @@ void main() {
     expect(find.text('Convites'), findsNothing);
     expect(find.text('Usuários'), findsNothing);
     expect(find.text('Auditoria'), findsNothing);
+    expect(find.text('Importar'), findsNothing);
   });
 
   testWidgets('SC-005 prestador abre Dashboard, Projetos e Minhas Tarefas',
       (tester) async {
     final labels = await openShellFor(tester, 'prestador');
 
-    expect(labels, ['Dashboard', 'Projetos', 'Minhas Tarefas', 'Chat']);
+    expect(labels, ['Dashboard', 'Projetos', 'Minhas Tarefas', 'Chat', 'Notificações']);
     expect(find.text('Auditoria'), findsNothing);
     expect(find.text('Usuários'), findsNothing);
     expect(find.text('Finalidades'), findsNothing);
     expect(find.text('Vencimentos'), findsNothing);
+    expect(find.text('Importar'), findsNothing);
   });
 }

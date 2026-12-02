@@ -10,6 +10,9 @@ const { saveToUploads, decodeAndValidate } = require('../middleware/upload');
 const { notify } = require('../services/email');
 const { emitDomainEvent } = require('../services/events');
 const { code, label } = require('../config/enums');
+const { assertProviderCompliant } = require('../services/providerCompliance');
+// 00027 E025: push de atribuição/reatribuição (FR-120/FR-124).
+const { notifyAssignment } = require('../services/push');
 
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -23,8 +26,11 @@ function httpError(status, message, code) {
 }
 
 // fase 5: emite o code estável junto do texto, quando o erro carrega um.
+// E021 (FR-086): `missing` explica o motivo da recusa na atribuição.
 function errorPayload(error) {
-  return error.code ? { error: error.message, code: error.code } : { error: error.message };
+  const payload = error.code ? { error: error.message, code: error.code } : { error: error.message };
+  if (error.missing) payload.missing = error.missing;
+  return payload;
 }
 
 // FR-010 / SC-004: a task may only be assigned to a prestador who is linked
@@ -40,6 +46,10 @@ function assertLinkedPrestador(db, contractId, userId) {
   if (!linked) {
     throw httpError(400, 'Prestador is not linked to this contract', 'PRESTADOR_NOT_LINKED');
   }
+  // FR-086: a mesma conformidade do vínculo vale para atribuição e
+  // reatribuição. Antes de qualquer escrita, sem tocar tarefa ou histórico.
+  const contract = db.get('SELECT purpose_id FROM contracts WHERE id = ?', [contractId]);
+  assertProviderCompliant(db, { providerId: user.id, purposeId: contract ? contract.purpose_id : null });
   return user.id;
 }
 
@@ -139,6 +149,13 @@ async function createTask(req, res) {
         subject: `Tarefa atribuida: ${task.title}`,
         text: `Evento: assignment\nTarefa: ${task.title}\nContrato: ${contractId}`,
       });
+      // HINT-002 (FR-120/FR-124): push depois do commit, em try/catch —
+      // falha de envio ou inscrição morta nunca derruba a criação da tarefa.
+      try {
+        await notifyAssignment({ db, task, assigneeId });
+      } catch {
+        // entrega best-effort; o e-mail acima já foi tentado.
+      }
     }
     res.status(201).json({ task });
   } catch (error) {
@@ -237,6 +254,13 @@ async function updateTaskFields(req, res) {
         subject: `Tarefa atribuida: ${task.title}`,
         text: `Evento: assignment\nTarefa: ${task.title}\nContrato: ${row.contract_id}`,
       });
+      // HINT-002 (FR-120/FR-124): mesmo isolamento da criação — o push da
+      // reatribuição é best-effort e roda após o commit do UPDATE.
+      try {
+        await notifyAssignment({ db, task, assigneeId: reassignedTo });
+      } catch {
+        // entrega best-effort; a reatribuição já está gravada.
+      }
     }
     res.json({ task });
   } catch (error) {
