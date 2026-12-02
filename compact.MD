@@ -1,7 +1,7 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado em [01/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = `58e3687` (Wave 16 publicada: `cee395b..58e3687`, 60 arquivos); `main` = `origin/main` = `49bb566`. Wave 16 (E025) implementada e em QC **BLOCKED** (atestado manual pendente); README revisado e manuais de uso por papel criados.
+> Estado atual: `dev` = `origin/dev` ≥ `834a5a6` (docs pós-promoção + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Wave 16 (E025) implementada; QC **BLOCKED** aguardando atestado manual (SC-021/SC-026); manuais de uso por papel publicados.
 
 ## Sessão L — 30/11–01/12 (Wave 16 E025 — app próprio do prestador + manuais de uso)
 
@@ -10,7 +10,8 @@
 - Ciclo SDD da Wave 16 (épica E025, feature `specs/00027-app-proprio-do-prestador`): Specify → Clarify → Plan → Checklist → Tasks → Analyze → Implement → QC executados de verdade; 26/26 tasks `[X]`.
 - Escopo: PWA instalável (`manifest.json`, `sw.js`, `push_bridge.js`, ícones 192/512) + Web Push com VAPID próprio (`web-push`), inscrições por domínio (`push_subscriptions`), push de atribuição (1 por inscrição, 404/410 remove em silêncio) e canal `push` na régua de E023 com dedup por alerta/etapa/canal.
 - Suites no QC: `bash backend/test.sh` 280/280 · `npm test` 290/290 · `flutter test` 130/130 · `flutter analyze` 0 issues · `npm audit` 0 vulnerabilidades. Coverage: `services/push.js` 90,35%, `routes/push.js` 90,91%, `notificationRules.js` 95,34%.
-- Push em `dev`: `cee395b..58e3687` (60 arquivos, +3918/−55). `main` permanece em `49bb566`.
+- Push em `dev`: `cee395b..58e3687` (60 arquivos, +3918/−55), depois `91b62d7..44624d0` (fix de dependências).
+- Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`, Waves 11–16): gates §II verdes (smoke 280/280, unit 290/290, flutter 130/130, analyze 0, audit 0 após fix de `ws`/`engine.io` via `overrides`); `APP_VERSION` 0.1.0; docs pós-promoção em `834a5a6`.
 - QC **BLOCKED**: probe sem nenhum runtime de navegador (nativa/MCP/Playwright); SC-021 (instalação Chrome Android) e SC-026 (shell offline) em `manual-test.md` com atestado `PENDING`. `qc-report.md` com veredito BLOCKED; `.qc-passed` **não** gerado; `.completed` mantido; nenhum bug task.
 - Documentação nova (pedido do usuário): `README.md` revisado (capacidade, permissões, §Entregas por feature workspace com 00016/00022/00023/00025/00026/00027, links) e `docs/manual-de-uso/` com índice + um manual por papel (system-admin, admin, gestor, prestador, visitante, auditor); conteúdo ancorado em rótulos/guards reais do código; todos os links resolvem.
 
