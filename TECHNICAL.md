@@ -5,7 +5,7 @@
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
 - Última feature implementada: `E025` — app próprio do prestador (PWA instalável + Web Push VAPID próprio), em 2026-11-26; QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
-- Situação: `E015`–`E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados; `E025` implementado com QC pendente de atestado manual.
+- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E025` implementado com QC pendente de atestado manual.
 
 ## Arquitetura
 
@@ -79,7 +79,7 @@ Somente `admin` e `gestor` do domínio, com `authenticateToken → scopeDomain �
 
 Escrita restrita a `admin` e `gestor`; leitura também para `prestador` no próprio dossiê. Vínculo (`POST /api/v2/contracts/:id/providers`) e atribuição/reatribuição (`POST /api/v2/contracts/:id/tasks`, `PUT /api/v2/tasks/:id`) avaliam o checklist antes de gravar e respondem 400 com `code=PROVIDER_DOCUMENTS_MISSING` e `missing[]` quando falta documento vigente e conferido. Documento que vence depois não desfaz vínculo, tarefa ou histórico. A varredura de E004 publica alertas `provider_document` em `extracted_alerts` e os remove na regularização ou no fim do vínculo.
 
-#### Régua de notificação configurável (E023 — reaberta no plano)
+#### Régua de notificação configurável (E023 — concluída)
 
 - `GET /api/v2/alerts/rules` — réguas ativas e etapas do domínio.
 - `PUT /api/v2/alerts/rules/:eventType` — cria ou ajusta régua com até cinco lembretes e intervalo em dias.
@@ -305,6 +305,7 @@ frontend/lib/
 - `TECHNICAL.md`: status atualizado para `E022` em progresso em 2026-11-24, após o plano validado; endpoints de agenda documentados.
 - `TECHNICAL.md`: status atualizado para `E022` concluído e `E023` em progresso em 2026-11-24, após o plano da régua validado; endpoints da régua documentados.
 - `TECHNICAL.md`: status de `E023` reaberto no plano em 2026-11-25; implementação e QC mantidos.
+- `TECHNICAL.md`: `E023` fechada em 2026-12-01 como entregue (QC PASS 2026-11-26 na spec `00025`); gap do R8 — canal configurável por etapa, tipos de evento além de `vigência` e régua por perfil — registrado no `docs/roadmap.md` como item futuro, fora do MVP.
 - `TECHNICAL.md`: Wave 15 concluída em 2026-11-25 para E024, com endpoint de desempenho do prestador documentado e QC PASS.
 - `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
 - `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.

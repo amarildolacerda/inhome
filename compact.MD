@@ -1,7 +1,25 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado em [01/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` ≥ `834a5a6` (docs pós-promoção + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Wave 16 (E025) implementada; QC **BLOCKED** aguardando atestado manual (SC-021/SC-026); manuais de uso por papel publicados.
+> Estado atual: `dev` ≥ `fae91ec` + fechamento da Wave 14 (E023); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Wave 14 (E023) fechada como entregue — Progress 24/25; Wave 16 (E025) com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
+
+## Sessão M — 01/12 (fechamento da Wave 14 — E023 R8)
+
+### Objetivo e resultado
+
+- Fechamento da Wave 14 (épica E023, R8 do roadmap) após escolha do usuário: "Fechar como entregue, gap registrado". Sem ciclo SDD novo — spec `00025-regua-de-notificacao-configuravel` permanece com QC PASS (2026-11-26) e 28/28 tasks intactos.
+- Levantamento do gap R8 × entregue: 00025 cobre limite de 1–5 lembretes, intervalo, janelas derivadas de E004, dedup `(alerta, etapa, canal)` e canais in-app/e-mail (push acrescentado por E025); `SUPPORTED_EVENT_TYPES = {'vigencia'}` é o único tipo. Fora do MVP: canal configurável por etapa, tipos de evento além de `vigência` (renovação/entrega/assinatura — produtores já existem em `financeAlerts`, `providerDocumentAlerts`, `maintenanceSchedules`) e régua por perfil/horário (padrão Conta Azul).
+- Edits: `specs/plan/E023.md` (Status → Concluída), `specs/project-plan.md` (checkbox `[X]`, Progress **24/25**, linha Wave 14 → Concluída/2026-11-26, nota da onda), `docs/roadmap.md` (R8 → Entregue com seção do gap), `TODO.md` (E023 `[X]`), `TECHNICAL.md` (status, heading da régua, changelog), `.opencode/todo.md` (E023 e Wave 16 fechados).
+
+### Decisões
+
+- Gap do R8 registrado no roadmap como **item futuro, fora do MVP** — não vira onda nova agora; usuário escolheu fechar sem estender.
+- Marcos de 00025 (`.completed`, `.qc-passed`, digests) não tocados; `derive-completion-state` das features antigas segue `inconsistent` por digests históricos (pré-existente).
+
+### Próximo
+
+1. Atestado manual de SC-021/SC-026 (celular Chrome ou Playwright) → `.qc-passed` de 00027 → status final de E025 (24/25 → 25/25).
+2. Itens restantes do roadmap: R2 trilha de alterações (parcial), R4 acompanhamento, R10 checklist por tarefa, R11 itens P3; `HYP-002` aberta até uso real.
 
 ## Sessão L — 30/11–01/12 (Wave 16 E025 — app próprio do prestador + manuais de uso)
 
@@ -26,12 +44,12 @@
 - `specs/00027-app-proprio-do-prestador/`: `.completed` presente, `qc-report.md` BLOCKED, `.qc-passed` ausente, `manual-test.md` PENDING. `derive-completion-state` → `inconsistent` (esperado enquanto atestado pendente).
 - Pós-atestado humano: preencher atestado em `manual-test.md` (12 cenários → PASS), revalidar → gerar `.qc-passed`, virar E025 `[X]` em `TODO.md`, `specs/project-plan.md` (Progresso 24/25 → 25/25, `Concluída`) e status em `TECHNICAL.md`.
 - Features antigas (`00001`–`00026`) seguem `inconsistent` por digests históricos após as edições desta onda — pré-existente, não tocar.
-- `main` permanece em `49bb566`; nada promovido.
+- `main` promovida em 2026-12-01 para `735cc1b` (ver Sessão L).
 
 ### Próximo
 
 1. Atestado manual de SC-021/SC-026 (celular Chrome ou Playwright) → `.qc-passed` → status final em TODO/project-plan/TECHNICAL.
-2. E023 reaberta no plano: definir o que falta.
+2. ~~E023 reaberta no plano: definir o que falta~~ — fechada em 2026-12-01 (Sessão M).
 3. `HYP-002` segue aberta até uso real (importação de acervo).
 
 ## Sessão K — 25/11 (Wave 15 E024 + revisão PDD-008)

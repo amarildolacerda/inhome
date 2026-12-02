@@ -17,7 +17,7 @@ dod_source: none
 | **Categories** | 25 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
 | **Waves** | 16 |
-| **Progress** | 23/25 épicos (E001–E022 e E024, Waves 1–13 e 15 concluídas; E023 na Wave 14 reaberta; E025 implementada na Wave 16 com QC aguardando atestado manual) |
+| **Progress** | 24/25 épicos (E001–E024, Waves 1–15 concluídas; E025 implementada na Wave 16 com QC aguardando atestado manual) |
 
 ## Epic Checklist
 
@@ -108,9 +108,9 @@ dod_source: none
 
 ### Wave 14 — Régua de notificação configurável
 
-> R8 do roadmap (`docs/roadmap.md`), quarto item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Wave 14 reaberta no plano em 2026-11-25; a épica P2 segue com spec `00025-regua-de-notificacao-configuravel`, implementação e QC preservados. Mantém as janelas de E004 e os canais in-app/e-mail opt-in de E010; WhatsApp segue fora e depende da revisão de `PDD-008`.
+> R8 do roadmap (`docs/roadmap.md`), quarto item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Wave 14 concluída: spec `00025-regua-de-notificacao-configuravel` com QC PASS em 2026-11-26; reaberta no plano em 2026-11-25 e fechada em 2026-12-01 como entregue. Mantém as janelas de E004 e os canais in-app/e-mail opt-in de E010 (push acrescentado por E025); WhatsApp segue fora e depende da revisão de `PDD-008`. Gap do R8 registrado no roadmap: canal configurável por etapa, tipos de evento além de `vigência` e régua por perfil ficam para item futuro.
 
-- [ ] E023 [P2] [PRODUCT] {PRD:CAP-004} Régua de notificação configurável — janelas, frequência e canais existentes [→ Details](plan/E023.md)
+- [X] E023 [P2] [PRODUCT] {PRD:CAP-004} Régua de notificação configurável — janelas, frequência e canais existentes [→ Details](plan/E023.md)
 
 ### Wave 15 — Desempenho do prestador
 
@@ -184,11 +184,11 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 11 | E020 | Sim | Concluída | 2026-11-24 | R3 do roadmap; `PDD-007` revisada em 2026-11-23; abre após E019 |
 | 12 | E021 | Sim | Concluída | 2026-11-24 | R7 do roadmap (pesquisa nov/2026); abre após E020; QC PASS (spec `00023`) |
 | 13 | E022 | Não | Concluída | 2026-11-24 | P2 do research nov/2026; agenda recorrente cria tarefa sobre E003/E012 e alimenta E004; QC PASS (spec `00024`) |
-| 14 | E023 | Sim | Reaberta | — | R8 do roadmap; régua sobre E004/E010, sem WhatsApp e sem `PDD-008`; implementação e QC preservados na spec `00025` |
+| 14 | E023 | Sim | Concluída | 2026-11-26 | R8 do roadmap; régua sobre E004/E010 (push via E025), sem WhatsApp e sem `PDD-008`; QC PASS (spec `00025`); gap do R8 registrado no roadmap |
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
 | 16 | E025 | Não | Implementada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC BLOCKED aguardando atestado manual de SC-021/SC-026; reajuste automático segue fora |
 
-> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está reaberta no plano; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
+> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 
 ## Parallel Execution Guidance
 
@@ -197,7 +197,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 - **Shared Resource Conflicts**: `backend/src/config/database.js` (E004 migração, E007 índices — ondas distintas); `frontend/lib/main.dart` e `app_theme.dart` (E006, compartilhado com qualquer trabalho de tela; E013 e E014 estendem na onda 6); `frontend/nginx.conf` (só E003); salas Socket.io `domain_<id>` (leitura por E004/E005, escrita já entregue); `backend/src/routes/tasks.js` e `frontend/lib/screens/tasks_screen.dart` (E003 origem, E012 extensão na onda 5, E015/E016 extensões na onda 8); `frontend/lib/screens/dashboard_screen.dart` (E006 origem, E013 reescrita na onda 6, E017 extensão na onda 7); `backend/src/routes/alerts.js` (E004 origem, E005 painel, E017 exclusão de perpétuos); migração preguiçosa em `config/database.js` na onda 8 (E015 convites, E016 mensagens/análises — executar em ordem).
 - **Waves 10–12**: E019, E020 e E021 concluídas (features `00021`, `00022` e `00023`); E021 criou tabelas de documentos do prestador e regra de bloqueio sobre `tasks.js`/`routes/contracts.js`, além do motor de E004. Ordem mantida (Wave Transition Protocol): E019 → E020 → E021. `backend/src/routes/documents.js` nasce em E019 e é superfície de E020/E021 se forem tocadas.
 - **Wave 13**: E022 concluída (feature `00024`); regras e ocorrências em tabelas próprias, grade fixa ancorada em `start_date`, tarefa por ocorrência sobre E003/E012 e alerta deduplicado no motor de E004. Sem dependência de `PDD-008`.
-- **Wave 14**: E023 reaberta no plano (feature `00025` com implementação e QC preservados); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010. Canal in-app e e-mail são os únicos considerados; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`.
+- **Wave 14**: E023 concluída (feature `00025`, QC PASS 2026-11-26); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010, com o canal `push` acrescentado por E025. Canal in-app e e-mail são os únicos configuráveis pelo usuário; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`. Gap do R8 (canal por etapa, tipos de evento além de `vigência`, régua por perfil) registrado no roadmap como item futuro.
 - **Wave 15**: E024 concluída; nota e ocorrências por prestador são derivadas de E002/E003/E012/E017, com leitura somente para admin/gestor no MVP. Nenhuma tabela de avaliação manual, SLA configurável ou app mobile entra nesta onda (`PDD-008`).
 
 ## Coverage Validation

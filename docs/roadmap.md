@@ -21,7 +21,7 @@ de nov/2026.
 | R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
 | R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC aguardando atestado manual (2026-12-01) |
 | R7 | Dossiê documental do prestador | Entregue — E021 |
-| R8 | Régua de notificação (frequência e canal) | Reaberta no plano — E023 |
+| R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |
 | R10 | Checklist por tarefa | Pendente — novo, fecha lacuna da avaliação V3 |
 | R11 | Itens P3 (versão, SLA, link de relatório, busca nos PDFs) | Pendente — novo da pesquisa nov/2026 |
@@ -115,15 +115,20 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   contratante. Esforço: M/L. Depende de decisão de escopo: o que é
   obrigatório por tipo de serviço.
 
-## R8 — Régua de notificação (frequência e canal) — Reaberta no plano
+## R8 — Régua de notificação (frequência e canal) — Entregue (Wave 14)
 
-- As janelas 90/60/30/15 já são configuráveis (E004); falta régua no estilo
-  cobrança: quantas vezes, em que momentos e por qual canal cada aviso sai,
-  por domínio ou tipo de evento.
-- Wave 14 reaberta no plano em 2026-11-25 (E023, spec
-  `00025-regua-de-notificacao-configuravel`); implementação e QC preservados.
-  O escopo preserva as janelas de E004 e os canais in-app e e-mail opt-in de
-  E010; WhatsApp continua fora e depende da revisão de `PDD-008`.
+- Entregue como Wave 14 (E023, spec `00025-regua-de-notificacao-configuravel`,
+  QC PASS em 2026-11-26): régua por domínio e tipo de evento com até cinco
+  lembretes, intervalo em dias e janelas derivadas de E004; dedup por
+  `(alerta, etapa, canal)`; canais in-app e e-mail opt-in de E010, com o
+  canal `push` acrescentado por E025. Reaberta no plano em 2026-11-25 e
+  fechada em 2026-12-01 como entregue.
+- Gap do R8 registrado como item futuro, fora do MVP entregue: canal
+  configurável por etapa (hoje os canais são fixos: in-app sempre, e-mail
+  por opt-in, push por inscrição), tipos de evento além de `vigência`
+  (renovação, entrega, assinatura — produtores de alerta já existem em
+  `financeAlerts`, `providerDocumentAlerts` e `maintenanceSchedules`) e
+  régua por perfil com horário/dias úteis (padrão Conta Azul).
 - Evidência: Conta Azul, Woovi, ForSign, Nu Empresas (out–nov/2026).
 - Benefício: elimina "lembrete único" como limite do motor atual. Esforço: M.
 

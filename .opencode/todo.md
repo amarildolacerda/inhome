@@ -16,5 +16,5 @@
 
 # Próximo
 
-- [ ] Wave 16 — E025 app próprio do prestador (R6): aguarda kickoff do ciclo SDD
-- [ ] E023 permanece reaberta no plano (decisão do usuário: manter); destino do ajuste pendente
+- [X] Wave 16 — E025 app próprio do prestador (R6): ciclo SDD executado; QC BLOCKED aguardando atestado manual de SC-021/SC-026
+- [X] E023 fechada em 2026-12-01 como entregue (Wave 14, QC PASS 2026-11-26); gap do R8 registrado no `docs/roadmap.md` como item futuro
