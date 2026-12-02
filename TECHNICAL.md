@@ -2,10 +2,10 @@
 
 ## Status do estado atual
 
-- Repositório em desenvolvimento na branch `dev`.
-- Última feature entregue: `E021` — dossiê documental do prestador (trabalhadores, documentos com vigência, checklist por finalidade e guarda de vínculo e atribuição).
-- Feature anterior: `E020` — importação de acervo (prévia e confirmação de CSV/XLSX com anexos).
-- Situação: `E015`, `E016`, `E018`, `E019`, `E020`, `E021`, `E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados; `E025` (app próprio do prestador) implementado em 2026-11-26, com QC em execução. Nenhuma promoção `dev` → `main` neste ciclo.
+- Repositório em desenvolvimento na branch `dev`; produção em `main`.
+- Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
+- Última feature implementada: `E025` — app próprio do prestador (PWA instalável + Web Push VAPID próprio), em 2026-11-26; QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
+- Situação: `E015`–`E022` e `E024` concluídos e validados; `E023` reaberta no plano em 2026-11-25, com implementação e QC preservados; `E025` implementado com QC pendente de atestado manual.
 
 ## Arquitetura
 
@@ -236,7 +236,7 @@ flutter run -d chrome
 | `PORT` | Porta do backend | `3001` |
 | `JWT_SECRET` | Segredo dos tokens | — |
 | `DATA_DIR` | Diretório de dados do projeto | `./data` |
-| `APP_VERSION` | Versão da aplicação | `0.0.1` |
+| `APP_VERSION` | Versão da aplicação | `0.1.0` |
 
 ## Desenvolvimento
 
@@ -307,6 +307,7 @@ frontend/lib/
 - `TECHNICAL.md`: status de `E023` reaberto no plano em 2026-11-25; implementação e QC mantidos.
 - `TECHNICAL.md`: Wave 15 concluída em 2026-11-25 para E024, com endpoint de desempenho do prestador documentado e QC PASS.
 - `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
+- `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

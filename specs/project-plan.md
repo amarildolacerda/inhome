@@ -17,7 +17,7 @@ dod_source: none
 | **Categories** | 25 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
 | **Waves** | 16 |
-| **Progress** | 23/25 épicos (E001–E022 e E024, Waves 1–13 e 15 concluídas; E023 na Wave 14 reaberta; E025 registrado na Wave 16) |
+| **Progress** | 23/25 épicos (E001–E022 e E024, Waves 1–13 e 15 concluídas; E023 na Wave 14 reaberta; E025 implementada na Wave 16 com QC aguardando atestado manual) |
 
 ## Epic Checklist
 
@@ -186,9 +186,9 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 13 | E022 | Não | Concluída | 2026-11-24 | P2 do research nov/2026; agenda recorrente cria tarefa sobre E003/E012 e alimenta E004; QC PASS (spec `00024`) |
 | 14 | E023 | Sim | Reaberta | — | R8 do roadmap; régua sobre E004/E010, sem WhatsApp e sem `PDD-008`; implementação e QC preservados na spec `00025` |
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
-| 16 | E025 | Não | Registrada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; reajuste automático segue fora |
+| 16 | E025 | Não | Implementada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC BLOCKED aguardando atestado manual de SC-021/SC-026; reajuste automático segue fora |
 
-> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está reaberta no plano; Wave 15 está concluída.
+> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está reaberta no plano; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 
 ## Parallel Execution Guidance
 

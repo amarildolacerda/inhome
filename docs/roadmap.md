@@ -19,7 +19,7 @@ de nov/2026.
 | R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
 | R4 | Acompanhamento de prestadores | Pendente |
 | R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
-| R6 | Mobile do prestador | Pendente — depende de `PDD-008` |
+| R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC aguardando atestado manual (2026-12-01) |
 | R7 | Dossiê documental do prestador | Entregue — E021 |
 | R8 | Régua de notificação (frequência e canal) | Reaberta no plano — E023 |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |
@@ -90,8 +90,10 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   mantido fora na revisão de `PDD-008` (2026-11-25); nenhum achado novo mudou
   o custo/benefício.
 
-## R6 — App próprio do prestador (mobile) — Registrada (Wave 16)
+## R6 — App próprio do prestador (mobile) — Entregue (Wave 16)
 
+- Entregue como PWA instalável + Web Push VAPID próprio (spec `00027`,
+  implementado em 2026-11-26; QC aguardando atestado manual de SC-021/SC-026).
 - Revisada em `PDD-008` em 2026-11-25: vira a épica P2 E025 (Wave 16),
   substituindo a ideia de WhatsApp como canal.
 - App que faz login e acessa os serviços web (Android é prioridade).
