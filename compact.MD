@@ -1,7 +1,28 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [01/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` ≥ `fae91ec` + fechamento da Wave 14 (E023); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Wave 14 (E023) fechada como entregue — Progress 24/25; Wave 16 (E025) com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
+> Atualizado em [04/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
+> Estado atual: `dev` = `4e86eff` + **Wave 17 (E026)** no working tree até o push desta sessão; `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). E026 (R10) implementada e com QC PASS nesta sessão; Wave 16 (E025) segue com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
+
+## Sessão N — 04–05/12 (Wave 17 — E026 checklist por tarefa, R10)
+
+### Objetivo e resultado
+
+- Ciclo SDD completo da Wave 17 (épica E026, R10 do roadmap, feature `specs/00028-checklist-por-tarefa`): Specify → Clarify → Stress-test → Plan → Checklists → Tasks → Implement → QC executados de verdade; 27/27 tasks `[X]`, `.completed` e `.qc-passed` criados, `qc-report.md` com **Overall Verdict: PASS**.
+- Escopo: modelo de checklist por finalidade (`checklist_models`/`checklist_items`/`checklist_responses` + `tasks.review_entered_at`), rodada obrigatória no envio para Revisão, verificação nos 3 caminhos de conclusão (`assertChecklistRound`), leitura das respostas e editor no frontend (`FinalidadeChecklistEditor`, `ChecklistRoundDialog`, `TaskChecklistSection`).
+- Clarify 2026-12-04: modelo por finalidade; sem assinatura no MVP (`PDD-009`); obrigatórios bloqueiam com 400 + `missing`; tarefa já em Revisão na ativação conclui sem exigência (STF-001); manutenção não exige round e limpa o carimbo.
+- Medidas do QC: unit **301/301**, smoke `backend/test.sh` **335/335** (seção 26 nova), `flutter test` **133/133**, `flutter analyze` **0**, `npm audit --audit-level=high` **0**; checklists 24/24 PASS; browser runtime SKIPPED (0 servidores MCP, precedente 00024–00026).
+
+### Decisões
+
+- T025 novo: seção 26 do smoke exige ASO vigente do prestador Sol antes dos vínculos novos (fallback FR-084 de `resolveChecklist` com dossiê já configurado na seção 24) e `jlen` passou a resolver chave pontilhada (`checklist.items`).
+- T026/T027 novos: docs (`TECHNICAL.md`, `TODO.md`, `specs/project-plan.md`, `docs/roadmap.md`) e bateria final com todos os `[VERIFY: ...]` executados.
+- Manifesto de evidências do QC limitado aos arquivos da feature; digests validados com `derive-completion-state` antes do commit (baseline `4e86eff`), como nos ciclos anteriores.
+
+### Próximo
+
+1. Push da Wave 17 em `dev` (commit único com impl + docs + compact.MD + artefatos QC).
+2. Promoção `dev` → `main` só com suíte verde + aprovação do dono.
+3. Atestado manual de SC-021/SC-026 → `.qc-passed` de 00027; roadmap restante R2, R4, R11 (P3); `HYP-002` aberta.
 
 ## Sessão M — 01/12 (fechamento da Wave 14 — E023 R8)
 

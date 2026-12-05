@@ -4,8 +4,8 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E025` — app próprio do prestador (PWA instalável + Web Push VAPID próprio), em 2026-11-26; QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
-- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E025` implementado com QC pendente de atestado manual.
+- Última feature implementada: `E026` — checklist por tarefa (modelo por finalidade com rodada de evidência no envio para Revisão), em 2026-12-04; `E025` segue com QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
+- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E025` e `E026` implementados, ambos com QC pendente.
 
 ## Arquitetura
 
@@ -113,6 +113,17 @@ Duas tabelas por domínio (`maintenance_rules`, `maintenance_occurrences`) com c
 Todas as rotas exigem JWT, escopo do domínio da sessão e papel admin, gestor ou prestador (mesma matriz da tela). PWA instalável sobre a web app: `frontend/web/manifest.json` com ícones de 192/512 px, `frontend/web/sw.js` (shell em cache `app-shell-v1`, nunca armazena `/api` nem `/uploads`, `notificationclick` abre o destino em janela same-origin) e registro travado em `frontend/web/index.html`. A tela `Notificações` no rail (admin, gestor, prestador) ativa e cancela notificações com estado visível e lista os aparelhos do usuário.
 
 Nova tabela por domínio `push_subscriptions` (endpoint único, índice em `user_id`); o par VAPID fica em `platform_settings` no banco da plataforma; `alert_event_channels` ganhou o canal `push` no CHECK, com as linhas preservadas. Atribuição e reatribuição de tarefa (`notifyAssignment` em `routes/tasks.js`) e a régua de E023 disparam o envio best-effort via `web-push` com `sendFn` injetável e timeout de 5 s; inscrição morta (404/410) é removida em silêncio e falha de envio não interrompe o fluxo de origem. Sem inscrição ativa o canal fica `skipped` e in-app/e-mail não mudam. Android nativo, FCM e WebView ficaram fora na Clarify de 2026-11-26 (`PDD-008`).
+
+#### Checklist por tarefa (E026 — implementado em 2026-12-04)
+
+- `GET /api/v2/purposes/:purposeId/checklist` — modelo da finalidade (`null` quando nunca criado).
+- `PUT /api/v2/purposes/:purposeId/checklist` — substitui o modelo inteiro com itens (`label` de 1–200, `kind` `text`|`photo`, `required`, `position`); payload inválido responde 400 `CHECKLIST_MODEL_INVALID` sem gravação parcial.
+- `PATCH /api/v2/purposes/:purposeId/checklist/status` — ativa/desativa com `{active: boolean}` sem apagar itens nem respostas; modelo inexistente responde 404 `CHECKLIST_MODEL_NOT_FOUND`.
+- `GET /api/v2/tasks/:id/checklist` — itens vigentes + última rodada de respostas; admin/gestor veem tudo, prestador só a própria tarefa (alheia 404).
+
+Rotas em `routes/checklist.js`, montadas em `/api/v2/purposes` e `/api/v2/tasks`; definição exige admin ou gestor. O envio para Revisão (`PATCH /tasks/:id/status` com o campo opcional `checklist`) valida e grava a rodada na mesma transação da mudança de status: obrigatório ausente responde 400 `CHECKLIST_RESPONSES_MISSING` com a lista `missing` e o status não muda, item fora do modelo vigente `CHECKLIST_ITEM_UNKNOWN`, texto acima de 4000 `CHECKLIST_RESPONSE_INVALID` e foto fora do padrão de E003 recusa a transição inteira. Qualquer caminho de conclusão (PATCH, `complete`, `approve`) confere a rodada registrada e responde 400 `CHECKLIST_ROUND_REQUIRED`; a tarefa já em Revisão na ativação do modelo conclui sem exigência (isenção por `review_entered_at < activated_at`). Sair de Revisão (rejeição, reabertura, manutenção) limpa o carimbo de entrada. Contrato sem finalidade ou sem modelo ativo segue o fluxo de E003 sem exigência nova.
+
+Tabelas por domínio `checklist_models`, `checklist_items` (ao substituir o modelo, os itens antigos viram `active = 0` em vez de DELETE — as respostas gravadas sobrevivem a edição ou remoção de item) e `checklist_responses` (`UNIQUE(task_id, item_id)`; reenvio substitui a rodada); `tasks` ganhou a coluna `review_entered_at`. Frontend: `ChecklistRoundDialog` coleta a rodada antes do envio para Revisão, `TaskChecklistSection` exibe as respostas no detalhe da tarefa e `FinalidadeChecklistEditor` (ícone de checklist na lista de finalidades) define o modelo por finalidade.
 
 #### Tarefas
 - `GET /api/v2/tasks` — listar tarefas
@@ -309,6 +320,7 @@ frontend/lib/
 - `TECHNICAL.md`: Wave 15 concluída em 2026-11-25 para E024, com endpoint de desempenho do prestador documentado e QC PASS.
 - `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
 - `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.
+- `TECHNICAL.md`: E026 registrado em 2026-12-04 durante a implementação, com as rotas de checklist, o carimbo de entrada em Revisão e os componentes do frontend documentados.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

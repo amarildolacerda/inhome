@@ -28,6 +28,13 @@ class _FakeApi extends ApiService {
   Future<Map<String, dynamic>?> get currentUser async =>
       userId == null ? null : {'id': userId, 'role': roleValue};
 
+  /// 00028 E026: a linha lê o modelo de checklist antes do envio para
+  /// Revisão — sem modelo ativo o avanço segue o fluxo atual (FR-133).
+  @override
+  Future<Map<String, dynamic>> get(String endpoint) async {
+    return {'checklist': null, 'responses': const <dynamic>[]};
+  }
+
   @override
   Future<Map<String, dynamic>> patch(
     String endpoint, {

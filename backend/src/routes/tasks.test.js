@@ -1385,3 +1385,342 @@ test('FR-086 atribuicao recusa sem documento vigente e nao grava historico', asy
   assert.strictEqual(reassigned.status, 400, JSON.stringify(reassigned.body));
   assert.strictEqual(reassigned.body.code, 'PROVIDER_DOCUMENTS_MISSING');
 });
+
+// --- 00028 E026: rodada de checklist no envio para Revisão ----------------
+// Acceptance stubs per plan.md ## Acceptance Test Stubs: FR-131 review send
+// requires round · FR-132 photo item validated before write · FR-133 no model
+// keeps flow · FR-135 resend replaces the round.
+
+let chkPurposeId;
+let chkContractId;
+
+async function ensureChecklistContract() {
+  if (chkContractId) return chkContractId;
+  const purpose = await request(app)
+    .post('/api/v2/purposes')
+    .set(as(adminToken))
+    .send({ name: 'Checklist Fundacao' });
+  assert.strictEqual(purpose.status, 201, JSON.stringify(purpose.body));
+  chkPurposeId = purpose.body.finalidade.id;
+  const contract = await request(app)
+    .post('/api/v2/contracts')
+    .set(as(gestorToken))
+    .send({
+      name: 'Obra Checklist',
+      start_date: futureDate(-5),
+      forecast_date: futureDate(60),
+      purpose_id: chkPurposeId,
+    });
+  assert.strictEqual(contract.status, 201, JSON.stringify(contract.body));
+  chkContractId = contract.body.contract.id;
+  const linked = await request(app)
+    .post(`/api/v2/contracts/${chkContractId}/providers`)
+    .set(as(gestorToken))
+    .send({ user_id: movId });
+  assert.strictEqual(linked.status, 201);
+  return chkContractId;
+}
+
+// Modelo com 2 obrigatórios (texto + foto), ativado. Cada chamada substitui o
+// modelo inteiro — os ids válidos são os da resposta (FR-136 preserva os antigos).
+async function installChecklistModel() {
+  await ensureChecklistContract();
+  const saved = await request(app)
+    .put(`/api/v2/purposes/${chkPurposeId}/checklist`)
+    .set(as(gestorToken))
+    .send({
+      items: [
+        { label: 'Evidência', kind: 'text', required: true, position: 0 },
+        { label: 'Foto', kind: 'photo', required: true, position: 1 },
+      ],
+    });
+  assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
+  const on = await request(app)
+    .patch(`/api/v2/purposes/${chkPurposeId}/checklist/status`)
+    .set(as(gestorToken))
+    .send({ active: true });
+  assert.strictEqual(on.status, 200, JSON.stringify(on.body));
+  return {
+    textItemId: saved.body.checklist.items[0].id,
+    photoItemId: saved.body.checklist.items[1].id,
+  };
+}
+
+async function newChecklistTask(title) {
+  await ensureChecklistContract();
+  const created = await request(app)
+    .post(`/api/v2/contracts/${chkContractId}/tasks`)
+    .set(as(gestorToken))
+    .send({ title, assignee_id: movId });
+  assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+  const taskId = created.body.task.id;
+  const start = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Em Progresso' });
+  assert.strictEqual(start.status, 200, JSON.stringify(start.body));
+  return taskId;
+}
+
+function checklistRound(textItemId, photoItemId, text) {
+  return [
+    { item_id: textItemId, text },
+    { item_id: photoItemId, photo: { filename: 'evidencia.png', dataBase64: TINY_PNG } },
+  ];
+}
+
+test('FR-131 review send requires round', async () => {
+  const { textItemId, photoItemId } = await installChecklistModel();
+  const taskId = await newChecklistTask('FR-131 round obrigatorio');
+
+  // sem a rodada → 400 com a lista completa dos obrigatórios; status intacto
+  const noRound = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão' });
+  assert.strictEqual(noRound.status, 400, JSON.stringify(noRound.body));
+  assert.strictEqual(noRound.body.code, 'CHECKLIST_RESPONSES_MISSING');
+  assert.deepStrictEqual(
+    [...noRound.body.missing].sort((a, b) => a - b),
+    [textItemId, photoItemId].sort((a, b) => a - b)
+  );
+  const afterFail = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(movToken));
+  assert.strictEqual(afterFail.body.task.status, 'Em Progresso');
+
+  // round parcial → só o faltante
+  const partial = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: [{ item_id: textItemId, text: 'ok' }] });
+  assert.strictEqual(partial.status, 400, JSON.stringify(partial.body));
+  assert.strictEqual(partial.body.code, 'CHECKLIST_RESPONSES_MISSING');
+  assert.deepStrictEqual(partial.body.missing, [photoItemId]);
+
+  // item fora do modelo vigente → código estável aditivo
+  const unknown = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({
+      status: 'Revisão',
+      checklist: [...checklistRound(textItemId, photoItemId, 'ok'), { item_id: 999999, text: 'x' }],
+    });
+  assert.strictEqual(unknown.status, 400);
+  assert.strictEqual(unknown.body.code, 'CHECKLIST_ITEM_UNKNOWN');
+
+  // round completo → 200 e a rodada gravada
+  const ok = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: checklistRound(textItemId, photoItemId, 'primeira rodada') });
+  assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
+  assert.strictEqual(ok.body.task.status, 'Revisão');
+  const saved = await request(app).get(`/api/v2/tasks/${taskId}/checklist`).set(as(movToken));
+  assert.strictEqual(saved.body.responses.length, 2);
+
+  // sem respostas (rodada removida), qualquer caminho de conclusão recusa
+  const db = getDomainDb(domainId);
+  db.run('DELETE FROM checklist_responses WHERE task_id = ?', [taskId]);
+
+  const patchDone = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Concluída', text: 'sem rodada' });
+  assert.strictEqual(patchDone.status, 400);
+  assert.strictEqual(patchDone.body.code, 'CHECKLIST_ROUND_REQUIRED');
+
+  const complete = await request(app)
+    .post(`/api/v2/tasks/${taskId}/complete`)
+    .set(as(movToken))
+    .send({ text: 'sem rodada' });
+  assert.strictEqual(complete.status, 400);
+  assert.strictEqual(complete.body.code, 'CHECKLIST_ROUND_REQUIRED');
+
+  const approve = await request(app)
+    .post(`/api/v2/tasks/${taskId}/approve`)
+    .set(as(gestorToken))
+    .send({});
+  assert.strictEqual(approve.status, 400);
+  assert.strictEqual(approve.body.code, 'CHECKLIST_ROUND_REQUIRED');
+
+  const still = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(gestorToken));
+  assert.strictEqual(still.body.task.status, 'Revisão');
+});
+
+test('FR-132 photo item validated before write', async () => {
+  const { textItemId, photoItemId } = await installChecklistModel();
+  const taskId = await newChecklistTask('FR-132 foto validada');
+
+  // extensão fora do padrão de E003 → 400 antes de qualquer escrita
+  const badExt = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({
+      status: 'Revisão',
+      checklist: [
+        { item_id: textItemId, text: 'texto ok' },
+        { item_id: photoItemId, photo: { filename: 'golpe.exe', dataBase64: TINY_PNG } },
+      ],
+    });
+  assert.strictEqual(badExt.status, 400, JSON.stringify(badExt.body));
+  assert.match(badExt.body.error, /não permitido/);
+
+  // a recusa não mudou status nem gravou resposta alguma
+  const after = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(movToken));
+  assert.strictEqual(after.body.task.status, 'Em Progresso');
+  const db = getDomainDb(domainId);
+  assert.strictEqual(
+    db.all('SELECT id FROM checklist_responses WHERE task_id = ?', [taskId]).length,
+    0
+  );
+
+  // round com foto válida (padrão E003) → 200
+  const ok = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: checklistRound(textItemId, photoItemId, 'com foto') });
+  assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
+});
+
+test('FR-133 no model keeps flow', async () => {
+  // contrato original sem finalidade: checklist lixo no payload é ignorado —
+  // sem modelo ativo o fluxo de E003 segue sem exigência nova.
+  const taskId = await createTaskToRevisao('FR-133 sem modelo');
+  const resend = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: [{ item_id: 999999, text: 'x' }] });
+  // já em Revisão (helper moveu) — fluxo inválido, mas sem erro de checklist
+  assert.strictEqual(resend.status, 400);
+  assert.strictEqual(resend.body.code, 'TASK_INVALID_FLOW');
+
+  const fresh = await request(app)
+    .post(`/api/v2/contracts/${contractId}/tasks`)
+    .set(as(gestorToken))
+    .send({ title: 'FR-133 direto', assignee_id: movId });
+  assert.strictEqual(fresh.status, 201);
+  const freshId = fresh.body.task.id;
+  const start = await request(app)
+    .patch(`/api/v2/tasks/${freshId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Em Progresso' });
+  assert.strictEqual(start.status, 200, JSON.stringify(start.body));
+  // item desconhecido no payload sem modelo ativo → ignorado, não é 400
+  const sendJunk = await request(app)
+    .patch(`/api/v2/tasks/${freshId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: [{ item_id: 999999, text: 'x' }] });
+  assert.strictEqual(sendJunk.status, 200, JSON.stringify(sendJunk.body));
+  const done = await request(app)
+    .post(`/api/v2/tasks/${freshId}/complete`)
+    .set(as(movToken))
+    .send({ text: 'concluida sem checklist' });
+  assert.strictEqual(done.status, 200, JSON.stringify(done.body));
+  assert.strictEqual(done.body.task.status, 'Concluída');
+});
+
+test('FR-135 resend replaces the round after reject or reopen', async () => {
+  const { textItemId, photoItemId } = await installChecklistModel();
+  const taskId = await newChecklistTask('FR-135 reenvio');
+
+  const first = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: checklistRound(textItemId, photoItemId, 'rodada 1') });
+  assert.strictEqual(first.status, 200, JSON.stringify(first.body));
+
+  // rejeição preserva as respostas (FR-135)
+  const reject = await request(app)
+    .post(`/api/v2/tasks/${taskId}/reject`)
+    .set(as(gestorToken))
+    .send({ motivo: 'falta o contexto da medição' });
+  assert.strictEqual(reject.status, 200, JSON.stringify(reject.body));
+  const preserved = await request(app).get(`/api/v2/tasks/${taskId}/checklist`).set(as(gestorToken));
+  assert.strictEqual(preserved.body.responses.length, 2);
+  assert.strictEqual(
+    preserved.body.responses.find((row) => row.item_id === textItemId).text,
+    'rodada 1'
+  );
+
+  // reenvio exige rodada completa de novo...
+  const noRound = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão' });
+  assert.strictEqual(noRound.status, 400);
+  assert.strictEqual(noRound.body.code, 'CHECKLIST_RESPONSES_MISSING');
+
+  // ...e substitui a anterior (UNIQUE task_id+item_id, sem duplicar)
+  const second = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: checklistRound(textItemId, photoItemId, 'rodada 2') });
+  assert.strictEqual(second.status, 200, JSON.stringify(second.body));
+  const replaced = await request(app).get(`/api/v2/tasks/${taskId}/checklist`).set(as(gestorToken));
+  assert.strictEqual(replaced.body.responses.length, 2);
+  assert.strictEqual(
+    replaced.body.responses.find((row) => row.item_id === textItemId).text,
+    'rodada 2'
+  );
+
+  // caminho de reabertura: concluir, reabrir, reenviar substitui de novo
+  const done = await request(app)
+    .post(`/api/v2/tasks/${taskId}/complete`)
+    .set(as(movToken))
+    .send({ text: 'fechada com a rodada 2' });
+  assert.strictEqual(done.status, 200, JSON.stringify(done.body));
+  const reopen = await request(app)
+    .post(`/api/v2/tasks/${taskId}/reopen`)
+    .set(as(gestorToken))
+    .send({ motivo: 'voltar para ajuste final' });
+  assert.strictEqual(reopen.status, 200, JSON.stringify(reopen.body));
+  const afterReopen = await request(app).get(`/api/v2/tasks/${taskId}/checklist`).set(as(gestorToken));
+  assert.strictEqual(afterReopen.body.responses.length, 2, 'reabertura preserva a rodada');
+
+  const third = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão', checklist: checklistRound(textItemId, photoItemId, 'rodada 3') });
+  assert.strictEqual(third.status, 200, JSON.stringify(third.body));
+  const final = await request(app).get(`/api/v2/tasks/${taskId}/checklist`).set(as(gestorToken));
+  assert.strictEqual(final.body.responses.length, 2);
+  assert.strictEqual(
+    final.body.responses.find((row) => row.item_id === textItemId).text,
+    'rodada 3'
+  );
+});
+
+test('FR-131 STF-001 task already in Revisão at activation concludes without round', async () => {
+  await ensureChecklistContract();
+  const db = getDomainDb(domainId);
+
+  // modelo desativado → envio para Revisão sem rodada (FR-133 no intervalo)
+  const off = await request(app)
+    .patch(`/api/v2/purposes/${chkPurposeId}/checklist/status`)
+    .set(as(gestorToken))
+    .send({ active: false });
+  assert.strictEqual(off.status, 200, JSON.stringify(off.body));
+
+  const taskId = await newChecklistTask('FR-131 isencao STF-001');
+  const send = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(movToken))
+    .send({ status: 'Revisão' });
+  assert.strictEqual(send.status, 200, JSON.stringify(send.body));
+
+  // a tarefa já está em Revisão quando o modelo é ativado
+  const on = await request(app)
+    .patch(`/api/v2/purposes/${chkPurposeId}/checklist/status`)
+    .set(as(gestorToken))
+    .send({ active: true });
+  assert.strictEqual(on.status, 200, JSON.stringify(on.body));
+  const stamp = db.get('SELECT review_entered_at FROM tasks WHERE id = ?', [taskId]);
+  assert.ok(stamp.review_entered_at, 'entrada nominal em Revisão carimbada');
+
+  // conclusão sem rodada → isenta (STF-001 / FR-131 qualificado)
+  const done = await request(app)
+    .post(`/api/v2/tasks/${taskId}/complete`)
+    .set(as(movToken))
+    .send({ text: 'conclui sem rodada' });
+  assert.strictEqual(done.status, 200, JSON.stringify(done.body));
+  assert.strictEqual(done.body.task.status, 'Concluída');
+});

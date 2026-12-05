@@ -231,6 +231,7 @@ const TASKS_DDL = `CREATE TABLE IF NOT EXISTS tasks (
     suggestion_item_id INTEGER REFERENCES suggestion_items(id),
     opt_in_by INTEGER REFERENCES users(id),
     opt_in_at TEXT,
+    review_entered_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
@@ -478,6 +479,45 @@ const PUSH_SUBSCRIPTIONS_DDL = `CREATE TABLE IF NOT EXISTS push_subscriptions (
     last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
+// 00028 (E026, FR-128/FR-130): modelo de checklist por finalidade — 1 linha
+// por finalidade (UNIQUE), ativação explícita com data para a isenção do
+// STF-001 (`review_entered_at < activated_at`). Itens e respostas vivem em
+// tabelas próprias; desativação nunca apaga nada (FR-130/FR-136).
+const CHECKLIST_MODELS_DDL = `CREATE TABLE IF NOT EXISTS checklist_models (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    purpose_id INTEGER NOT NULL UNIQUE REFERENCES purposes(id),
+    active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0,1)),
+    activated_at TEXT,
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by INTEGER,
+    updated_at TEXT
+  )`;
+
+const CHECKLIST_ITEMS_DDL = `CREATE TABLE IF NOT EXISTS checklist_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    model_id INTEGER NOT NULL REFERENCES checklist_models(id),
+    label TEXT NOT NULL CHECK (length(label) BETWEEN 1 AND 200),
+    kind TEXT NOT NULL CHECK (kind IN ('text','photo')),
+    required INTEGER NOT NULL DEFAULT 0 CHECK (required IN (0,1)),
+    position INTEGER NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
+// Última rodada é a válida: UNIQUE(task_id,item_id) + DELETE+INSERT no envio
+// (FR-135). `text` limitado a 4000 (plano, STF-003); foto é path de E003.
+const CHECKLIST_RESPONSES_DDL = `CREATE TABLE IF NOT EXISTS checklist_responses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL REFERENCES tasks(id),
+    item_id INTEGER NOT NULL REFERENCES checklist_items(id),
+    text TEXT CHECK (text IS NULL OR length(text) <= 4000),
+    photo_path TEXT,
+    submitted_by INTEGER NOT NULL REFERENCES users(id),
+    submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(task_id, item_id)
+  )`;
+
 const DOMAIN_SCHEMA = [
   USERS_DDL,
   `CREATE TABLE IF NOT EXISTS purposes (
@@ -585,6 +625,10 @@ const DOMAIN_SCHEMA = [
   NOTIFICATION_RULE_STEPS_DDL,
   ALERT_EVENT_CHANNELS_DDL,
   PUSH_SUBSCRIPTIONS_DDL,
+  // 00028 (E026): as 3 tabelas do checklist por finalidade (data-model.md).
+  CHECKLIST_MODELS_DDL,
+  CHECKLIST_ITEMS_DDL,
+  CHECKLIST_RESPONSES_DDL,
 ];
 
 // FR-026 / HINT-005: index hot paths before paged list queries.
@@ -645,6 +689,9 @@ const DOMAIN_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_maintenance_occurrences_contract ON maintenance_occurrences(contract_id, due_date)',
   // --- 00027 E025: fan-out de push por usuário (FR-120/FR-123) ---
   'CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON push_subscriptions(user_id)',
+  // --- 00028 E026: itens do modelo e leitura da rodada na tarefa ---
+  'CREATE INDEX IF NOT EXISTS idx_checklist_items_model ON checklist_items(model_id)',
+  'CREATE INDEX IF NOT EXISTS idx_checklist_responses_task ON checklist_responses(task_id)',
 ];
 
 function ensureIndexes(wrapper) {
@@ -987,6 +1034,17 @@ function migrateSchema(wrapper) {
   // estoura NOT NULL/CHECK e desfaz tudo, sem deixar tabela pela metade.
   for (const enumTableSpec of ENUM_TABLE_MIGRATIONS) {
     rebuildEnumTable(wrapper, enumTableSpec);
+  }
+
+  // 00028 (E026, AD-003): tasks.review_entered_at marca a última entrada
+  // nominal em Revisão — a isenção do STF-001 compara com activated_at do
+  // modelo. Guarda PRAGMA no mesmo padrão das colunas de workflow; roda depois
+  // do rebuild de enum, que já nasce com a coluna no TASKS_DDL atual.
+  if (tableExists(wrapper, 'tasks')) {
+    const checklistStampColumns = wrapper.all('PRAGMA table_info(tasks)').map((column) => column.name);
+    if (!checklistStampColumns.includes('review_entered_at')) {
+      wrapper.run('ALTER TABLE tasks ADD COLUMN review_entered_at TEXT');
+    }
   }
 }
 

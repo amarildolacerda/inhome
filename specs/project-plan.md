@@ -13,11 +13,11 @@ dod_source: none
 | **Product** | Gestão de Contratos de Terceiros |
 | **Created** | 2026-09-27 |
 | **Status** | active |
-| **Epics** | 25 — 16 × P1, 9 × P2 |
-| **Categories** | 25 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
+| **Epics** | 26 — 16 × P1, 10 × P2 |
+| **Categories** | 26 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
-| **Waves** | 16 |
-| **Progress** | 24/25 épicos (E001–E024, Waves 1–15 concluídas; E025 implementada na Wave 16 com QC aguardando atestado manual) |
+| **Waves** | 17 |
+| **Progress** | 24/26 épicos (E001–E024, Waves 1–15 concluídas; E025 implementada na Wave 16 com QC aguardando atestado manual; E026 implementada na Wave 17 com QC pendente) |
 
 ## Epic Checklist
 
@@ -124,6 +124,12 @@ dod_source: none
 
 - [ ] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
 
+### Wave 17 — Checklist por tarefa
+
+> R10 do roadmap (`docs/roadmap.md`), sétimo item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Registrada em 2026-12-04: modelo de checklist por finalidade do contrato (`purposes`) com itens de evidência (texto ou foto), preenchido na conclusão e com obrigatórios bloqueando a conclusão; fecha a lacuna "checklists de conformidade" da avaliação V3. Clarify de 2026-12-04: sem assinatura no MVP (`PDD-009` e escolha do usuário), vale para todas as tarefas do contrato. Feature workspace `00028-checklist-por-tarefa`.
+
+- [ ] E026 [P2] [PRODUCT] {PRD:CAP-003} Checklist por tarefa — modelo por finalidade com evidência por resposta na conclusão [→ Details](plan/E026.md)
+
 ## Dependency Diagram
 
 ```mermaid
@@ -187,6 +193,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 14 | E023 | Sim | Concluída | 2026-11-26 | R8 do roadmap; régua sobre E004/E010 (push via E025), sem WhatsApp e sem `PDD-008`; QC PASS (spec `00025`); gap do R8 registrado no roadmap |
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
 | 16 | E025 | Não | Implementada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC BLOCKED aguardando atestado manual de SC-021/SC-026; reajuste automático segue fora |
+| 17 | E026 | Não | Implementada | — | R10 do roadmap; checklist por finalidade na conclusão (clarify 2026-12-04: sem assinatura, bloqueio de obrigatórios); implementado em 2026-12-04, QC pendente; fecha lacuna de checklists da avaliação V3 |
 
 > **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 

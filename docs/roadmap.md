@@ -23,7 +23,7 @@ de nov/2026.
 | R7 | Dossiê documental do prestador | Entregue — E021 |
 | R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |
-| R10 | Checklist por tarefa | Pendente — novo, fecha lacuna da avaliação V3 |
+| R10 | Checklist por tarefa | Implementada — E026, Wave 17 (2026-12-04), QC pendente |
 | R11 | Itens P3 (versão, SLA, link de relatório, busca nos PDFs) | Pendente — novo da pesquisa nov/2026 |
 | R12 | Agenda de manutenção preventiva recorrente | Entregue — E022 |
 
@@ -143,7 +143,7 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   Esforço: M. Estende R4.
 - Wave 15 concluída em 2026-11-25 como E024: nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual. Leitura para admin e gestor; prestador não acessa a nota nesta épica.
 
-## R10 — Checklist por tarefa — Pendente (novo, nov/2026)
+## R10 — Checklist por tarefa — Registrada (Wave 17)
 
 - Formulário por tipo de serviço com itens obrigatórios e evidência por
   resposta (foto, assinatura, observação), preenchido na conclusão.
@@ -151,6 +151,9 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   (`specs/avaliacao-valor-v3.md`).
 - Evidência: SafetyCulture, Geosite (15 tipos de campo), Checkmob; Capterra
   2026: compliance tracking entre os recursos mais valorizados.
+- Registrada em 2026-12-04 como E026 (Wave 17), feature
+  `specs/00028-checklist-por-tarefa`; clarify do mesmo dia: modelo por
+  finalidade, sem assinatura no MVP e obrigatórios bloqueando conclusão.
 - Benefício: padroniza a prova de execução além da foto final. Esforço: M.
 
 ## R11 — Itens P3 — Pendente (novo, nov/2026)
