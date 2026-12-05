@@ -98,8 +98,8 @@
 ## QC Evidence Manifest
 | Path | SHA-256 |
 |------|---------|
-| TECHNICAL.md | f6fb1c5bf657eeee201050342172849adc28d83a7bb0171dccab8ce4c66b1d6e |
-| TODO.md | 18139a7cf9e78f64add23689090c6fe01c3e2922e90a2fc0e8caed45ed5d3178 |
+| TECHNICAL.md | 8fd56860ba29a5a7bb1abc45edba0923d26bf47a159590a6c401f841f7007558 |
+| TODO.md | fbc309cbd62589391d6d752d8b35c330932945c899c6f71ed46b7b39f00e7c65 |
 | backend/package-lock.json | 763e96a4eaf2f7901743bf425ea909c79283f6fa55b2e7c66563a9227de6bc09 |
 | backend/package.json | 8d3245ac66c314385ab1a56b2a16a5480edf4c021318153ec70021a4cad43e5b |
 | backend/src/config/database.js | eac1d086f540ec8fd9e8bd7453fed181773e0e11ee507d14346f0a08aa070fda |
@@ -109,7 +109,7 @@
 | backend/src/routes/tasks.test.js | a1b583d5a8ecd350fabfa669c50937de09e64879803a77c1f3a308a2c4f4f603 |
 | backend/src/server.js | 4b25ff3441caaf51d7ed75467e2c09329d9fcfcf330f26fda293dbb297419000 |
 | backend/test.sh | 2fa9baf941e815a4c7299df5b58c25667c62634d19a9211ea4e008a8a704430a |
-| docs/roadmap.md | 8f3315681d9cd409a1dda9570b036f0d7f41bb58cfacc2964a4af8940244dd64 |
+| docs/roadmap.md | 134e30ad9302fd61a1b2c82c08349c075c17efd6a1e2f9e8943425fd0376c0a5 |
 | frontend/lib/screens/finalidades_checklist_editor.dart | 2737562dcf4ac97df6e68efdec95d25291f91c3be04b1c08135fb418eb2606d8 |
 | frontend/lib/screens/finalidades_screen.dart | e3aa42904c6c29ec7caa071e74b16b7e3d9f82ca4df38dc5f14b0672b3ed0bf1 |
 | frontend/lib/services/checklist_api.dart | c37384991e617b02f63b89821aac43c6a32d21fc9bf0328579377c47b615a1c7 |
@@ -128,8 +128,8 @@
 | specs/00028-checklist-por-tarefa/research.md | f90bc9d2e53a2d2021e26b4d46480d646d510e7756da97a26835aa2641618b5f |
 | specs/00028-checklist-por-tarefa/spec.md | 2daadede95d4243f412a3d78b5c223b9190ffda491c21317942a3a34aaefbea3 |
 | specs/00028-checklist-por-tarefa/tasks.md | d9a57199f24802e79f817df4007f3469eb0012fa2ba3749a6982038d257a7fdc |
-| specs/plan/E026.md | 8247f8b09f4df68e4200a7e33c40ce9ad068845c1c55e6b4dd3e9ae8c63de542 |
-| specs/project-plan.md | 963372c8ae9590200b7adbd8bec96e6cff0309f3bd586e1be8276e025e0dc652 |
+| specs/plan/E026.md | 0a801835a19a2b7d50733b50200fdb4e1f00c3a906ff4d1c0a4ea0b8a17b7dd8 |
+| specs/project-plan.md | 87116ecddc0df679b92a71ad2894eee5b59153ddacc2581250ee8c67f9d51087 |
 
 ## Tool Recommendations
 - Nenhuma dependência nova instalada neste QC. Para conferir as UIs em navegador real, rodar `flutter run -d chrome` localmente; nenhum cenário manual é exigido pela spec.
