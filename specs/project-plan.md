@@ -17,7 +17,7 @@ dod_source: none
 | **Categories** | 26 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
 | **Waves** | 17 |
-| **Progress** | 26/26 épicos (E001–E026, Waves 1–17 concluídas; E025 fechada com QC PASS em 2026-12-05 após waiver do dono ao atestado manual; E026 com QC PASS em 2026-12-05) |
+| **Progress** | 26/27 épicos (E001–E026, Waves 1–17 concluídas; E025 fechada com QC PASS em 2026-12-05 após waiver do dono ao atestado manual; E026 com QC PASS em 2026-12-05; E027 registrada na Wave 18 — trilha de alterações do contrato, R2) |
 
 ## Epic Checklist
 
@@ -130,6 +130,12 @@ dod_source: none
 
 - [X] E026 [P2] [PRODUCT] {PRD:CAP-003} Checklist por tarefa — modelo por finalidade com evidência por resposta na conclusão [→ Details](plan/E026.md)
 
+### Wave 18 — Trilha de alterações do contrato
+
+> R2 do roadmap (`docs/roadmap.md`), pendência desde a entrega de E019 (Wave 10). Registrada em 2026-12-05: registro de quem mudou o quê no contrato (status, vigência, cadastro) com valor anterior/novo e timestamp, consultável por contrato; a auditoria de acesso de E010/E011 não cobre mudança de cadastro. Limites: sem backfill histórico, sem trilha de outros módulos (tarefas já têm `task_history` de E003), sem notificação.
+
+- [ ] E027 [P2] [PRODUCT] {PRD:CAP-002} Trilha de alterações do contrato — quem mudou o quê, de qual valor para qual valor e quando [→ Details](plan/E027.md)
+
 ## Dependency Diagram
 
 ```mermaid
@@ -194,6 +200,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
 | 16 | E025 | Não | Concluída | 2026-12-05 | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026; reajuste automático segue fora |
 | 17 | E026 | Não | Concluída | 2026-12-05 | R10 do roadmap; checklist por finalidade na conclusão (clarify 2026-12-04: sem assinatura, bloqueio de obrigatórios); implementado em 2026-12-04, QC PASS em 2026-12-05; fecha lacuna de checklists da avaliação V3 |
+| 18 | E027 | Sim | Registrada | — | R2 do roadmap (pendência desde E019); trilha de alterações de contrato sobre `routes/contracts.js` de E002, sem backfill e sem tocar na auditoria de acesso de E010/E011 |
 
 > **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 
@@ -206,6 +213,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 - **Wave 13**: E022 concluída (feature `00024`); regras e ocorrências em tabelas próprias, grade fixa ancorada em `start_date`, tarefa por ocorrência sobre E003/E012 e alerta deduplicado no motor de E004. Sem dependência de `PDD-008`.
 - **Wave 14**: E023 concluída (feature `00025`, QC PASS 2026-11-26); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010, com o canal `push` acrescentado por E025. Canal in-app e e-mail são os únicos configuráveis pelo usuário; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`. Gap do R8 (canal por etapa, tipos de evento além de `vigência`, régua por perfil) registrado no roadmap como item futuro.
 - **Wave 15**: E024 concluída; nota e ocorrências por prestador são derivadas de E002/E003/E012/E017, com leitura somente para admin/gestor no MVP. Nenhuma tabela de avaliação manual, SLA configurável ou app mobile entra nesta onda (`PDD-008`).
+- **Wave 18**: E027 registrada (R2 do roadmap); grava eventos de alteração sobre `routes/contracts.js` de E002 e consulta na superfície de contrato de E019. Sem `[P]` — superfície de rotas de contrato compartilhada com o histórico de E019/E020/E021; sem backfill e sem tocar em `task_history` (E003) ou auditoria de acesso (E010/E011).
 
 ## Coverage Validation
 
@@ -214,7 +222,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | Capability | Title | Priority | Epics |
 |------------|-------|----------|-------|
 | CAP-001 | Ciclo de domínio, papéis e acesso | P1 | E001, E015 |
-| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024 |
+| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024, E027 |
 | CAP-003 | Execução de tarefas com evidência | P1 | E003, E011, E012, E015, E016, E019, E022, E024 |
 | CAP-004 | Alertas de vigência e painel de próximos vencimentos | P1 | E004, E005, E013, E016, E017, E021, E022, E023 |
 | CAP-005 | Painel por papel | P1 | E006, E013, E014, E017, E024 |
@@ -225,7 +233,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 
 9/9 capacidades cobertas. Digest do PRD no frontmatter: `79217e0462c05e3342ef34636a7e0c7169ac118e0113805b979c0d091b2000ca`.
 
-E015 e E016 (Wave 8) são extensões do V2 rastreadas às capacidades mais próximas — convite/visitante estende o ciclo de acesso e a execução de tarefas; chat reutiliza execução, alertas e tempo real. O mapa de capacidades do PRD permanece inalterado (9 CAPs), na mesma linha de E013/E014/E017. E019–E021 (Waves 10–12) seguem o mesmo padrão: gestão documental rastreada a CAP-002/CAP-003, importação de acervo a CAP-002 (cria contratos) e dossiê do prestador a CAP-002/CAP-004 (vínculo + alerta de vencimento). E022 (Wave 13) segue o mesmo padrão: agenda recorrente rastreada a CAP-003 (criação automática de tarefa) e CAP-004 (alerta de vencimento). E023 (Wave 14) amplia CAP-004 sem criar capacidade nova: a régua atua sobre janelas e canais já existentes em E004/E010. E024 (Wave 15) segue o mesmo padrão: nota e ocorrências derivam de tarefas e indicadores já produzidos por E002/E003/E012/E017 e aparecem no painel de admin/gestor.
+E015 e E016 (Wave 8) são extensões do V2 rastreadas às capacidades mais próximas — convite/visitante estende o ciclo de acesso e a execução de tarefas; chat reutiliza execução, alertas e tempo real. O mapa de capacidades do PRD permanece inalterado (9 CAPs), na mesma linha de E013/E014/E017. E019–E021 (Waves 10–12) seguem o mesmo padrão: gestão documental rastreada a CAP-002/CAP-003, importação de acervo a CAP-002 (cria contratos) e dossiê do prestador a CAP-002/CAP-004 (vínculo + alerta de vencimento). E022 (Wave 13) segue o mesmo padrão: agenda recorrente rastreada a CAP-003 (criação automática de tarefa) e CAP-004 (alerta de vencimento). E023 (Wave 14) amplia CAP-004 sem criar capacidade nova: a régua atua sobre janelas e canais já existentes em E004/E010. E024 (Wave 15) segue o mesmo padrão: nota e ocorrências derivam de tarefas e indicadores já produzidos por E002/E003/E012/E017 e aparecem no painel de admin/gestor. E027 (Wave 18) rastreia CAP-002: a trilha registra mutações de cadastro, status e vigência do contrato que E002 entrega, sem criar capacidade nova no PRD.
 
 ### SAD Coverage
 
