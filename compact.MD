@@ -18,6 +18,8 @@
 - T026/T027 novos: docs (`TECHNICAL.md`, `TODO.md`, `specs/project-plan.md`, `docs/roadmap.md`) e bateria final com todos os `[VERIFY: ...]` executados.
 - Manifesto de evidências do QC limitado aos arquivos da feature; digests validados com `derive-completion-state` antes dos commits (`COMPLETION_STATE: complete`, sem issues); marcador final com baseline `9c91e60`, como nos ciclos anteriores.
 
+- Autopilot `/sddp-autopilot` (sem argumento) em 05/12 auto-selecionou **E025** e **HALTou no Gate (Step 1c)**: `COMPLETION_STATE=inconsistent` com 12 issues — atestado humano de `manual-test.md` pendente (SC-021/SC-026) e 9 digests de evidência QC de 00027 desatualizados pela Wave 17 (TECHNICAL, TODO, backend, project-plan). Retomada: atestar `manual-test.md` → `/sddp-qc` para renovar digests → re-executar `/sddp-autopilot`. Log em `specs/00027-app-proprio-do-prestador/autopilot-log.md`.
+
 ### Próximo
 
 1. ~~Push da Wave 17 em `dev`~~ — feito (`34c5bec` → `d665e4c`).
