@@ -5,7 +5,7 @@
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
 - Última feature implementada: `E026` — checklist por tarefa (modelo por finalidade com rodada de evidência no envio para Revisão), em 2026-12-04; `E025` segue com QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
-- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E025` e `E026` implementados, ambos com QC pendente.
+- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E026` implementado com QC PASS (2026-12-05); `E025` implementado com QC pendente de atestado manual.
 
 ## Arquitetura
 

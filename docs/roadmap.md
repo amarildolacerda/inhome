@@ -23,7 +23,7 @@ de nov/2026.
 | R7 | Dossiê documental do prestador | Entregue — E021 |
 | R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |
-| R10 | Checklist por tarefa | Implementada — E026, Wave 17 (2026-12-04), QC pendente |
+| R10 | Checklist por tarefa | Entregue — E026, Wave 17 (QC PASS 2026-12-05) |
 | R11 | Itens P3 (versão, SLA, link de relatório, busca nos PDFs) | Pendente — novo da pesquisa nov/2026 |
 | R12 | Agenda de manutenção preventiva recorrente | Entregue — E022 |
 
