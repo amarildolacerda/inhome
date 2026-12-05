@@ -17,7 +17,7 @@ dod_source: none
 | **Categories** | 26 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
 | **Waves** | 17 |
-| **Progress** | 25/26 épicos (E001–E024, Waves 1–15 concluídas; E025 implementada na Wave 16 com QC aguardando atestado manual; E026 concluída na Wave 17 com QC PASS em 2026-12-05) |
+| **Progress** | 26/26 épicos (E001–E026, Waves 1–17 concluídas; E025 fechada com QC PASS em 2026-12-05 após waiver do dono ao atestado manual; E026 com QC PASS em 2026-12-05) |
 
 ## Epic Checklist
 
@@ -122,7 +122,7 @@ dod_source: none
 
 > Revisão de `PDD-008` em 2026-11-25: em vez de integração com WhatsApp, o usuário escolheu um app próprio que carrega o app web e recebe mensagens; mobile (R6) entra como épica P2. Reajuste automático permanece fora. Na Clarify de 2026-11-26 a forma do app virou PWA instalável com Web Push VAPID próprio — sem Android SDK no ambiente, então Android nativo, WebView e FCM ficaram fora — e o escopo clarificado está na feature workspace `00027-app-proprio-do-prestador`.
 
-- [ ] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
+- [X] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
 
 ### Wave 17 — Checklist por tarefa
 
@@ -192,7 +192,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 13 | E022 | Não | Concluída | 2026-11-24 | P2 do research nov/2026; agenda recorrente cria tarefa sobre E003/E012 e alimenta E004; QC PASS (spec `00024`) |
 | 14 | E023 | Sim | Concluída | 2026-11-26 | R8 do roadmap; régua sobre E004/E010 (push via E025), sem WhatsApp e sem `PDD-008`; QC PASS (spec `00025`); gap do R8 registrado no roadmap |
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
-| 16 | E025 | Não | Implementada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC BLOCKED aguardando atestado manual de SC-021/SC-026; reajuste automático segue fora |
+| 16 | E025 | Não | Concluída | 2026-12-05 | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026; reajuste automático segue fora |
 | 17 | E026 | Não | Concluída | 2026-12-05 | R10 do roadmap; checklist por finalidade na conclusão (clarify 2026-12-04: sem assinatura, bloqueio de obrigatórios); implementado em 2026-12-04, QC PASS em 2026-12-05; fecha lacuna de checklists da avaliação V3 |
 
 > **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).

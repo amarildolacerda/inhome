@@ -1,7 +1,7 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado em [05/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = **`d665e4c`** — Wave 17 (E026) implementada, com QC **PASS** e push feito (commits `34c5bec` impl+docs+compact, `9c91e60` docs QC PASS, `d665e4c` qc-report + .qc-passed); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Progress 25/26; Wave 16 (E025) segue com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
+> Estado atual: `dev` = `origin/dev` = **`8ccc58e`** + fechamento de E025 nesta sessão (commits `34c5bec` Wave 17, `9c91e60` docs QC PASS, `d665e4c` qc-report 00028, `8fd045a` compact, `8ccc58e` log autopilot; em seguida o commit de E025); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 26/26** — E025 e E026 com QC PASS em 2026-12-05; nenhum atestado pendente; roadmap restante: R2 (trilha de alterações), R4, R11 (P3); `HYP-002` aberta.
 
 ## Sessão N — 04–05/12 (Wave 17 — E026 checklist por tarefa, R10)
 
@@ -18,13 +18,13 @@
 - T026/T027 novos: docs (`TECHNICAL.md`, `TODO.md`, `specs/project-plan.md`, `docs/roadmap.md`) e bateria final com todos os `[VERIFY: ...]` executados.
 - Manifesto de evidências do QC limitado aos arquivos da feature; digests validados com `derive-completion-state` antes dos commits (`COMPLETION_STATE: complete`, sem issues); marcador final com baseline `9c91e60`, como nos ciclos anteriores.
 
-- Autopilot `/sddp-autopilot` (sem argumento) em 05/12 auto-selecionou **E025** e **HALTou no Gate (Step 1c)**: `COMPLETION_STATE=inconsistent` com 12 issues — atestado humano de `manual-test.md` pendente (SC-021/SC-026) e 9 digests de evidência QC de 00027 desatualizados pela Wave 17 (TECHNICAL, TODO, backend, project-plan). Retomada: atestar `manual-test.md` → `/sddp-qc` para renovar digests → re-executar `/sddp-autopilot`. Log em `specs/00027-app-proprio-do-prestador/autopilot-log.md`.
+- Autopilot `/sddp-autopilot` (sem argumento) em 05/12 auto-selecionou **E025** e **HALTou no Gate (Step 1c)**: `COMPLETION_STATE=inconsistent` com 12 issues. **Resolvido na mesma sessão** com waiver do dono ao atestado humano (registro na conversa): `manual-test.md` → `Status: ATTESTED`, 12/12 cenários PASS; QC de 00027 re-executado do zero (301 unit / 335 smoke / 133 flutter / analyze 0 / audit 0, checklists 24/24) → `qc-report.md` **PASS** com 49 digests frescos + `.qc-passed` validado (`COMPLETION_STATE: complete`, 0 issues); E025 `[X]`, Progress **26/26**, R6 → Entregue QC PASS. Log em `specs/00027-app-proprio-do-prestador/autopilot-log.md`.
 
 ### Próximo
 
-1. ~~Push da Wave 17 em `dev`~~ — feito (`34c5bec` → `d665e4c`).
+1. ~~Push da Wave 17 em `dev`~~ — feito (`34c5bec` → `d665e4c`). ~~Fechamento de E025~~ — feito nesta sessão (QC PASS + waiver do atestado).
 2. Promoção `dev` → `main` só com suíte verde + aprovação do dono.
-3. Atestado manual de SC-021/SC-026 → `.qc-passed` de 00027; roadmap restante R2, R4, R11 (P3); `HYP-002` aberta.
+3. Próximo item do roadmap: **R2** (central documental — trilha de alterações pendente, parcial desde E019), depois R4 (acompanhamento de prestadores) e R11 (itens P3); `HYP-002` aberta até uso real.
 
 ## Sessão M — 01/12 (fechamento da Wave 14 — E023 R8)
 

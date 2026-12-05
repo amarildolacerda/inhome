@@ -19,7 +19,7 @@ de nov/2026.
 | R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
 | R4 | Acompanhamento de prestadores | Pendente |
 | R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
-| R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC aguardando atestado manual (2026-12-01) |
+| R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC PASS 2026-12-05 |
 | R7 | Dossiê documental do prestador | Entregue — E021 |
 | R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |

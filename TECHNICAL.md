@@ -4,8 +4,8 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E026` — checklist por tarefa (modelo por finalidade com rodada de evidência no envio para Revisão), em 2026-12-04; `E025` segue com QC aguardando atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
-- Situação: `E015`–`E024` concluídos e validados (`E023` fechada em 2026-12-01 como entregue, com o gap do R8 registrado no roadmap); `E026` implementado com QC PASS (2026-12-05); `E025` implementado com QC pendente de atestado manual.
+- Última feature implementada: `E026` — checklist por tarefa (modelo por finalidade com rodada de evidência no envio para Revisão), em 2026-12-04; `E025` fechado com QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
+- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05.
 
 ## Arquitetura
 
@@ -321,6 +321,7 @@ frontend/lib/
 - `TECHNICAL.md`: E025 registrado em 2026-11-26 durante a implementação, com as rotas de push, o shell PWA e a tela Notificações documentados.
 - `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.
 - `TECHNICAL.md`: E026 registrado em 2026-12-04 durante a implementação, com as rotas de checklist, o carimbo de entrada em Revisão e os componentes do frontend documentados.
+- `TECHNICAL.md`: E025 fechado com QC PASS em 2026-12-05 — waiver do dono ao atestado manual de SC-021/SC-026, QC de 00027 re-executado e `.qc-passed` validado; Progress 26/26.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---
