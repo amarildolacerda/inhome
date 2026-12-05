@@ -1,7 +1,7 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [04/12] para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `4e86eff` + **Wave 17 (E026)** no working tree até o push desta sessão; `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). E026 (R10) implementada e com QC PASS nesta sessão; Wave 16 (E025) segue com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
+> Atualizado em [05/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
+> Estado atual: `dev` = `origin/dev` = **`d665e4c`** — Wave 17 (E026) implementada, com QC **PASS** e push feito (commits `34c5bec` impl+docs+compact, `9c91e60` docs QC PASS, `d665e4c` qc-report + .qc-passed); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: merge com Waves 11–16, specs `00022`–`00027`, + fix `ws`/`engine.io`, `APP_VERSION` 0.1.0). Progress 25/26; Wave 16 (E025) segue com QC **BLOCKED** aguardando atestado manual (SC-021/SC-026).
 
 ## Sessão N — 04–05/12 (Wave 17 — E026 checklist por tarefa, R10)
 
@@ -16,11 +16,11 @@
 
 - T025 novo: seção 26 do smoke exige ASO vigente do prestador Sol antes dos vínculos novos (fallback FR-084 de `resolveChecklist` com dossiê já configurado na seção 24) e `jlen` passou a resolver chave pontilhada (`checklist.items`).
 - T026/T027 novos: docs (`TECHNICAL.md`, `TODO.md`, `specs/project-plan.md`, `docs/roadmap.md`) e bateria final com todos os `[VERIFY: ...]` executados.
-- Manifesto de evidências do QC limitado aos arquivos da feature; digests validados com `derive-completion-state` antes do commit (baseline `4e86eff`), como nos ciclos anteriores.
+- Manifesto de evidências do QC limitado aos arquivos da feature; digests validados com `derive-completion-state` antes dos commits (`COMPLETION_STATE: complete`, sem issues); marcador final com baseline `9c91e60`, como nos ciclos anteriores.
 
 ### Próximo
 
-1. Push da Wave 17 em `dev` (commit único com impl + docs + compact.MD + artefatos QC).
+1. ~~Push da Wave 17 em `dev`~~ — feito (`34c5bec` → `d665e4c`).
 2. Promoção `dev` → `main` só com suíte verde + aprovação do dono.
 3. Atestado manual de SC-021/SC-026 → `.qc-passed` de 00027; roadmap restante R2, R4, R11 (P3); `HYP-002` aberta.
 
