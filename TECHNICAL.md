@@ -4,8 +4,8 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E027` — trilha de alterações do contrato (gravação por campo na transação das rotas + consulta keyset no detalhe), em 2026-12-29; `E026` fechado com QC PASS em 2026-12-05.
-- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 implementado em 2026-12-29.
+- Última feature implementada: `E027` — trilha de alterações do contrato (gravação por campo na transação das rotas + consulta keyset no detalhe), QC PASS em 2026-12-29; `E026` fechado com QC PASS em 2026-12-05.
+- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 com QC PASS em 2026-12-29.
 
 ## Arquitetura
 
@@ -328,7 +328,7 @@ frontend/lib/
 - `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.
 - `TECHNICAL.md`: E026 registrado em 2026-12-04 durante a implementação, com as rotas de checklist, o carimbo de entrada em Revisão e os componentes do frontend documentados.
 - `TECHNICAL.md`: E025 fechado com QC PASS em 2026-12-05 — waiver do dono ao atestado manual de SC-021/SC-026, QC de 00027 re-executado e `.qc-passed` validado; Progress 26/26.
-- `TECHNICAL.md`: E027 registrado em 2026-12-29 durante a implementação, com o endpoint de trilha, a gravação na transação das rotas e a seção Alterações do frontend documentados.
+- `TECHNICAL.md`: E027 registrado em 2026-12-29 durante a implementação, com o endpoint de trilha, a gravação na transação das rotas e a seção Alterações do frontend documentados; QC PASS no mesmo dia (Progress 27/27).
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

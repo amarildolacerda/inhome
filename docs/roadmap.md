@@ -15,7 +15,7 @@ de nov/2026.
 |------|------|--------|
 | R0 | Chat por contrato | Entregue — E016, QC PASS 2026-11-21 |
 | R1 | Alertas de vigência + painel "vence primeiro" | Entregue — E004, E005, E010 |
-| R2 | Central documental do contrato | Parcial — E019 entregue; trilha de alterações pendente |
+| R2 | Central documental do contrato | Entregue — E019, E027 (QC PASS 2026-12-29) |
 | R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
 | R4 | Acompanhamento de prestadores | Pendente |
 | R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
@@ -57,14 +57,17 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
 30/15) e E010 (e-mail opt-in), com aviso in-app por socket. O status
 `atrasado` deixou de ser a única forma de descobrir o problema.
 
-## R2 — Central documental do contrato — Parcial
+## R2 — Central documental do contrato — Entregue
 
 - Biblioteca por contrato com os anexos já existentes (chat, tarefa, pagamento)
   com filtro e conferência: entregue como E019, feature
   `specs/00021-gestao-documental-contrato`, QC PASS em 2026-11-23.
 - Ocorrências/comunicações: cobertas em essência pelo chat (E016).
-- Trilha de alterações do contrato (quem mudou status/data, quando): segue
-  pendente; a auditoria de acesso (E010/E011) não cobre mudança de cadastro.
+- Trilha de alterações do contrato (quem mudou status/data, quando):
+  entregue como E027, feature `specs/00029-trilha-de-alteracoes-do-contrato`,
+  QC PASS em 2026-12-29 — gravação por campo na transação das rotas e
+  consulta newest-first com filtros para admin/gestor; a auditoria de acesso
+  (E010/E011) segue fora do escopo, apenas recebe o evento de leitura.
 
 ## R3 — Onboarding de baixa fricção — Entregue
 
