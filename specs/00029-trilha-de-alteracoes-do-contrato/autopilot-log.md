@@ -132,3 +132,22 @@
 | 19:23:26 | QC | phase_complete | `qc-report.md` + `.qc-passed` validados | PASS | `parseQcEvidence` `validEvidence:true` (30 linhas de manifest); `derive-completion-state.mjs` → `COMPLETION_STATE:"complete"`, 0 issues; baseline `b00d988` | [qc-report.md](qc-report.md) |
 | 19:30:00 | QC | decision | Fechamento do épico E027 | complete | `project-plan.md` E027 `[X]` + Progress 27/27 + Wave 18 Concluída; `roadmap.md` R2 → Entregue; `TODO.md` E027 `[X]`; `TECHNICAL.md` status/changelog QC PASS; `specs/plan/E027.md` Status → Concluída | [project-plan.md](../project-plan.md) |
 | 19:32:00 | QC | decision | Regeneração final do `.qc-passed` | PASS | baseline = commit de docs; manifest com 5 digests atualizados (TECHNICAL, TODO, roadmap, project-plan, E027.md); árvore limpa além dos registros ignorados | [qc-report.md](qc-report.md) |
+
+## Run Summary
+
+| Phase | Status | Key Artifact |
+|-------|--------|--------------|
+| Gate | ✓ PASS | [.github/sddp-config.md](../../.github/sddp-config.md) |
+| Specify | ✓ COMPLETE (run 1) | [spec.md](spec.md) |
+| Clarify | ✓ COMPLETE (run 1) | [spec.md](spec.md) |
+| Plan | ✓ COMPLETE (run 1) | [plan.md](plan.md) |
+| Checklist | ✓ COMPLETE (run 1) | [checklists/](checklists/) |
+| Tasks | ✓ COMPLETE (run 1) | [tasks.md](tasks.md) |
+| Analyze | ✓ COMPLETE (re-run pós-AN-001) | [analysis-report.md](analysis-report.md) |
+| Implement | ✓ COMPLETE (18/18 tasks `[X]`) | [tasks.md](tasks.md) |
+| QC | ✓ PASS | [qc-report.md](qc-report.md) |
+
+**Result**: QC PASS — `qc-report.md` Overall Verdict PASS; `derive-completion-state.mjs` → `COMPLETION_STATE: complete` (0 issues) no momento da validação; suítes unit 310/310, smoke 335/335, flutter 137/137, `flutter analyze` 0, `npm audit --audit-level=high` exit 0; checklists 75/75.
+**Epic**: E027 concluída ([specs/project-plan.md](../project-plan.md) — Progress 27/27; [docs/roadmap.md](../../docs/roadmap.md) R2 Entregue).
+**Commits**: `002596e` feature · `b7abe00` fechamento · `57b5fab` QC · `1edce02` compact.MD (push `002596e..1edce02` em `dev`).
+**Duration**: 15:19:49 → 19:39:58
