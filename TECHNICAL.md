@@ -4,8 +4,8 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E026` — checklist por tarefa (modelo por finalidade com rodada de evidência no envio para Revisão), em 2026-12-04; `E025` fechado com QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026 (`specs/00027-app-proprio-do-prestador/manual-test.md`).
-- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05.
+- Última feature implementada: `E027` — trilha de alterações do contrato (gravação por campo na transação das rotas + consulta keyset no detalhe), em 2026-12-29; `E026` fechado com QC PASS em 2026-12-05.
+- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 implementado em 2026-12-29.
 
 ## Arquitetura
 
@@ -124,6 +124,12 @@ Nova tabela por domínio `push_subscriptions` (endpoint único, índice em `user
 Rotas em `routes/checklist.js`, montadas em `/api/v2/purposes` e `/api/v2/tasks`; definição exige admin ou gestor. O envio para Revisão (`PATCH /tasks/:id/status` com o campo opcional `checklist`) valida e grava a rodada na mesma transação da mudança de status: obrigatório ausente responde 400 `CHECKLIST_RESPONSES_MISSING` com a lista `missing` e o status não muda, item fora do modelo vigente `CHECKLIST_ITEM_UNKNOWN`, texto acima de 4000 `CHECKLIST_RESPONSE_INVALID` e foto fora do padrão de E003 recusa a transição inteira. Qualquer caminho de conclusão (PATCH, `complete`, `approve`) confere a rodada registrada e responde 400 `CHECKLIST_ROUND_REQUIRED`; a tarefa já em Revisão na ativação do modelo conclui sem exigência (isenção por `review_entered_at < activated_at`). Sair de Revisão (rejeição, reabertura, manutenção) limpa o carimbo de entrada. Contrato sem finalidade ou sem modelo ativo segue o fluxo de E003 sem exigência nova.
 
 Tabelas por domínio `checklist_models`, `checklist_items` (ao substituir o modelo, os itens antigos viram `active = 0` em vez de DELETE — as respostas gravadas sobrevivem a edição ou remoção de item) e `checklist_responses` (`UNIQUE(task_id, item_id)`; reenvio substitui a rodada); `tasks` ganhou a coluna `review_entered_at`. Frontend: `ChecklistRoundDialog` coleta a rodada antes do envio para Revisão, `TaskChecklistSection` exibe as respostas no detalhe da tarefa e `FinalidadeChecklistEditor` (ícone de checklist na lista de finalidades) define o modelo por finalidade.
+
+#### Trilha de alterações do contrato (E027 — implementado em 2026-12-29)
+
+- `GET /api/v2/contracts/:id/trail` — entradas newest-first com `field_label` PT e `old_value` → `new_value`; query opcional `field`, `author`, `cursor` (`created_at|id`) e `limit` (1–200, padrão 50) → `{entries, next_cursor, limit}`. Só admin/gestor: demais papéis recebem 403 `{error:'Forbidden'}` idêntico com ou sem contrato, sem token 401, contrato ausente 404; query inválida responde 400 com code estável `TRAIL_FIELD_INVALID`/`TRAIL_AUTHOR_INVALID`/`TRAIL_CURSOR_INVALID`/`TRAIL_LIMIT_INVALID`.
+
+Gravação na mesma transação das rotas de contrato (`routes/contracts.js` + `services/history.js`): criação gera a entrada única `criação` com o resumo dos campos preenchidos; UPDATE, prorrogação e encerramento gravam o diff por coluna mutável — `updated_at` e o status derivado `atrasado` nunca viram evento e envio idêntico grava 0 entradas; vínculo/desvinculo de prestador escreve `prestadores` (nome ↔ `—`) só pela rota de vínculo; `DELETE` do contrato remove a trilha junto (cascata manual, `foreign_keys` OFF — LGPD). Toda leitura emite o evento `contract_trail_read` (ator, contrato, timestamp) antes do guard de papel; a loja de auditoria de acesso segue fora do escopo (E010/E011). Tabela `contract_history` append-only em `config/database.js` (`CREATE TABLE/INDEX IF NOT EXISTS`, sem backfill — contratos existentes registram da primeira edição posterior), leitura keyset `(created_at, id)` estável sob append. Frontend: `_TrailSection` em `contract_detail_screen_trail.dart` — seção "Alterações" no detalhe com filtros de campo/autor, timeline `autor · data` e "Carregar mais".
 
 #### Tarefas
 - `GET /api/v2/tasks` — listar tarefas
@@ -322,6 +328,7 @@ frontend/lib/
 - `TECHNICAL.md`: promoção `dev` → `main` registrada em 2026-12-01 (merge `735cc1b`, Waves 11–16) e `APP_VERSION` 0.1.0; QC de E025 segue aguardando atestado manual.
 - `TECHNICAL.md`: E026 registrado em 2026-12-04 durante a implementação, com as rotas de checklist, o carimbo de entrada em Revisão e os componentes do frontend documentados.
 - `TECHNICAL.md`: E025 fechado com QC PASS em 2026-12-05 — waiver do dono ao atestado manual de SC-021/SC-026, QC de 00027 re-executado e `.qc-passed` validado; Progress 26/26.
+- `TECHNICAL.md`: E027 registrado em 2026-12-29 durante a implementação, com o endpoint de trilha, a gravação na transação das rotas e a seção Alterações do frontend documentados.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---

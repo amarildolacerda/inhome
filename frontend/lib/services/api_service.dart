@@ -446,6 +446,27 @@ class ApiService {
     return post('/contracts/$contractId/documents/$attachmentId/review');
   }
 
+  // ---- Trilha de alterações do contrato (E027) --------------------------
+
+  /// [FR-140/FR-142]: entradas da trilha newest-first, com filtros de campo
+  /// e autor (AND) e cursor keyset para a próxima página.
+  Future<Map<String, dynamic>> getContractTrail(
+    int contractId, {
+    String? field,
+    int? author,
+    String? cursor,
+    int? limit,
+  }) {
+    final query = <String, String>{};
+    if (field != null && field.isNotEmpty) query['field'] = field;
+    if (author != null) query['author'] = '$author';
+    if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    if (limit != null) query['limit'] = '$limit';
+    final uri = Uri.parse('/contracts/$contractId/trail')
+        .replace(queryParameters: query.isEmpty ? null : query);
+    return get(uri.toString());
+  }
+
   // ---- Previsibilidade financeira por contrato (E018) --------------------
 
   /// [FR-064]: resumo e parcelas do contrato (somente admin/gestor).

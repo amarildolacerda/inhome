@@ -215,6 +215,19 @@ const CONTRACTS_DDL = `CREATE TABLE IF NOT EXISTS contracts (
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
+// 00029 (E027/FR-139): trilha de alterações do contrato — append-only, sem
+// backfill e sem ALTER. `field` carrega a coluna mutável, `criação` ou
+// `prestadores`; a cascata da exclusão é manual (foreign_keys OFF, AD-005).
+const CONTRACT_HISTORY_DDL = `CREATE TABLE IF NOT EXISTS contract_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL REFERENCES contracts(id),
+    field TEXT NOT NULL,
+    prev_value TEXT,
+    new_value TEXT,
+    author_id INTEGER REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
 const TASKS_DDL = `CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     contract_id INTEGER NOT NULL REFERENCES contracts(id),
@@ -528,6 +541,9 @@ const DOMAIN_SCHEMA = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   CONTRACTS_DDL,
+  // 00029 (E027): trilha de alterações do contrato — cobre domínios novos e
+  // a abertura de bancos legados (CREATE IF NOT EXISTS, sem backfill).
+  CONTRACT_HISTORY_DDL,
   // 00016: convites, ledger de e-mails e histórico de acesso (CREATE IF NOT
   // EXISTS cobre domínios novos e a abertura de bancos legados).
   INVITES_DDL,
@@ -672,6 +688,9 @@ const DOMAIN_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_revision_conflicts_task ON revision_conflicts(task_id)',
   // --- 00011 E005: hot sort da página do painel (AD-005) ---
   'CREATE INDEX IF NOT EXISTS idx_contracts_forecast ON contracts(forecast_date)',
+  // 00029 (E027/FR-142): keyset (created_at, id) por contrato + filtro autor.
+  'CREATE INDEX IF NOT EXISTS idx_contract_history_contract ON contract_history(contract_id, created_at DESC, id DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_contract_history_author ON contract_history(contract_id, author_id)',
   'CREATE INDEX IF NOT EXISTS idx_entity_history_entity ON entity_history(entity_type, entity_id)',
   // --- 00016 E015: hot paths de convite/escopo/histórico (data-model.md) ---
   'CREATE INDEX IF NOT EXISTS idx_invites_contract ON invites(contract_id)',

@@ -20,6 +20,7 @@ part 'contract_detail_screen_workflow_cards.dart';
 part 'contract_detail_screen_finance.dart';
 part 'contract_detail_screen_finance_dialogs.dart';
 part 'contract_detail_screen_documents.dart';
+part 'contract_detail_screen_trail.dart';
 
 /// Detalhe de contrato: o "canal" de tarefas do contrato escolhido em
 /// ProjectsScreen (domínio → contrato → tarefas).
@@ -424,6 +425,14 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
                       contractId: contract.id,
                       canManage: canManageProviders,
                       onChanged: _loadTasks,
+                    ),
+                  // 00029 (E027/FR-140): trilha de alterações — admin/gestor
+                  // leem; a API repetiria o 403 para os demais papéis. Por
+                  // último para não deslocar as seções acima (alvos de teste).
+                  if (canManageProviders)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: _TrailSection(api: api, contractId: contract.id),
                     ),
                   const Divider(height: 1),
                 ],

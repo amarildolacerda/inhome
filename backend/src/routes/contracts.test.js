@@ -276,6 +276,14 @@ test('FR-009 admin delete', async () => {
     .set(as(gestorToken));
   assert.strictEqual(gestorDelete.status, 403);
 
+  // E027 (FR-137/CHK029): uma linha de trilha antes do DELETE — a cascata
+  // explícita apaga junto (LGPD, sem órfãos), ao lado de tasks e vínculos.
+  db.run(
+    `INSERT INTO contract_history(contract_id, field, prev_value, new_value, author_id, created_at)
+     VALUES (?, 'name', 'antes', 'depois', 1, datetime('now'))`,
+    [contract.id]
+  );
+
   // admin deletes; tasks and links go with it
   const adminDelete = await request(app)
     .delete(`/api/v2/contracts/${contract.id}`)
@@ -286,6 +294,11 @@ test('FR-009 admin delete', async () => {
   assert.strictEqual(
     db.get('SELECT COUNT(*) AS c FROM contract_providers WHERE contract_id = ?', [contract.id]).c,
     0
+  );
+  assert.strictEqual(
+    db.get('SELECT COUNT(*) AS c FROM contract_history WHERE contract_id = ?', [contract.id]).c,
+    0,
+    'trilha apagada em cascata com o contrato'
   );
 
   // missing contract → 404
@@ -1147,4 +1160,244 @@ test('FR-085 vinculo recusa sem documento vigente e nada e gravado', async () =>
     .set(as(gestorToken))
     .send({ user_id: prestadorId });
   assert.strictEqual(linked.status, 201, JSON.stringify(linked.body));
+});
+
+// --- E027 (T008/T013): trilha de alterações do contrato (FR-140/141/142) --
+
+const events = require('../services/events');
+
+async function createTrailContract(name, token = adminToken) {
+  const created = await request(app)
+    .post('/api/v2/contracts')
+    .set(as(token))
+    .send({ name, start_date: futureDate(1), forecast_date: futureDate(60) });
+  assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+  return created.body.contract.id;
+}
+
+test('FR-140 timeline por contrato newest-first com rótulos PT', async () => {
+  const id = await createTrailContract('Trilha Timeline');
+
+  const renamed = await request(app)
+    .put(`/api/v2/contracts/${id}`)
+    .set(as(adminToken))
+    .send({ name: 'Trilha Timeline II' });
+  assert.strictEqual(renamed.status, 200, JSON.stringify(renamed.body));
+
+  const reforecast = await request(app)
+    .put(`/api/v2/contracts/${id}`)
+    .set(as(gestorToken))
+    .send({ forecast_date: futureDate(120) });
+  assert.strictEqual(reforecast.status, 200, JSON.stringify(reforecast.body));
+
+  const linked = await request(app)
+    .post(`/api/v2/contracts/${id}/providers`)
+    .set(as(adminToken))
+    .send({ user_id: prestadorId });
+  assert.strictEqual(linked.status, 201, JSON.stringify(linked.body));
+
+  const unlinked = await request(app)
+    .delete(`/api/v2/contracts/${id}/providers/${prestadorId}`)
+    .set(as(adminToken));
+  assert.strictEqual(unlinked.status, 200, JSON.stringify(unlinked.body));
+
+  const trail = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(adminToken));
+  assert.strictEqual(trail.status, 200, JSON.stringify(trail.body));
+  assert.strictEqual(trail.body.limit, 50, 'limite padrão');
+  const entries = trail.body.entries;
+  assert.strictEqual(entries.length, 5, `entradas: ${JSON.stringify(entries)}`);
+
+  // Mais recente primeiro, com rótulo PT e anterior → novo (FR-140).
+  assert.strictEqual(entries[0].field, 'prestadores');
+  assert.strictEqual(entries[0].field_label, 'Prestadores');
+  assert.strictEqual(entries[0].old_value, 'Paulo');
+  assert.strictEqual(entries[0].new_value, '—');
+  assert.strictEqual(entries[1].field, 'prestadores');
+  assert.strictEqual(entries[1].old_value, '—');
+  assert.strictEqual(entries[1].new_value, 'Paulo');
+  assert.strictEqual(entries[2].field, 'forecast_date');
+  assert.strictEqual(entries[2].field_label, 'Previsão');
+  assert.strictEqual(entries[2].old_value, futureDate(60));
+  assert.strictEqual(entries[2].new_value, futureDate(120));
+  assert.strictEqual(entries[3].field, 'name');
+  assert.strictEqual(entries[3].field_label, 'Nome');
+  assert.strictEqual(entries[3].old_value, 'Trilha Timeline');
+  assert.strictEqual(entries[3].new_value, 'Trilha Timeline II');
+  assert.strictEqual(entries[4].field, 'criação');
+  assert.strictEqual(entries[4].field_label, 'Criação');
+  assert.strictEqual(entries[4].old_value, '—');
+  assert.strictEqual(entries[4].new_value, 'Nome, Início, Previsão');
+
+  // Autor por evento: nome do usuário, não id cru.
+  assert.strictEqual(entries[2].author_name, 'Gilda');
+  assert.strictEqual(entries[3].author_name, 'Eva');
+  assert.ok(entries.every((e) => typeof e.created_at === 'string' && e.created_at));
+
+  // Envio idêntico não acrescenta entrada (FR-138 na rota).
+  const noop = await request(app)
+    .put(`/api/v2/contracts/${id}`)
+    .set(as(adminToken))
+    .send({ name: 'Trilha Timeline II' });
+  assert.strictEqual(noop.status, 200);
+  const after = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(adminToken));
+  assert.strictEqual(after.body.entries.length, 5, 'no-op grava 0 entradas');
+
+  // Gestor também lê (FR-140: admin e gestor).
+  const byGestor = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(gestorToken));
+  assert.strictEqual(byGestor.status, 200);
+  assert.strictEqual(byGestor.body.entries.length, 5);
+});
+
+test('FR-141 401/403/404 uniformes e uma auditoria por leitura', async () => {
+  const id = await createTrailContract('Trilha Guards');
+  const missing = 999999;
+
+  // 403 idêntico exista o contrato ou não — corpo exato, sem dados de evento.
+  const byPrestador = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(prestadorToken));
+  const byPrestadorMissing = await request(app)
+    .get(`/api/v2/contracts/${missing}/trail`)
+    .set(as(prestadorToken));
+  assert.strictEqual(byPrestador.status, 403);
+  assert.strictEqual(byPrestadorMissing.status, 403);
+  assert.deepStrictEqual(byPrestador.body, { error: 'Forbidden' });
+  assert.deepStrictEqual(byPrestadorMissing.body, { error: 'Forbidden' });
+
+  // auditor via API; visitante nasce fora do POST /users (fluxo de invite) —
+  // linha direta com o mesmo hash que o login compara.
+  const created = await request(app)
+    .post('/api/v2/users')
+    .set(as(adminToken))
+    .send({ name: 'Silvia', email: 'silvia@epsilon.test', password: 'Secret1!', role: 'auditor', username: 'silvia' });
+  assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+  const bcrypt = require('bcryptjs');
+  getDomainDb(domainId).run(
+    "INSERT INTO users(name, email, password_hash, role, username) VALUES ('Vitor', 'vitor@epsilon.test', ?, 'visitante', 'vitor')",
+    [bcrypt.hashSync('Secret1!', 10)]
+  );
+  for (const email of ['silvia@epsilon.test', 'vitor@epsilon.test']) {
+    const token = await login(email, 'Secret1!', domainId);
+    const denied = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(token));
+    assert.strictEqual(denied.status, 403, email);
+    assert.deepStrictEqual(denied.body, { error: 'Forbidden' }, email);
+  }
+
+  // system_admin nega por padrão com o mesmo corpo.
+  const sys = await request(app).post('/api/v2/auth/login').send({ email: SYS_EMAIL, password: SYS_PASSWORD });
+  assert.strictEqual(sys.status, 200);
+  const bySys = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(sys.body.token));
+  assert.strictEqual(bySys.status, 403);
+  assert.deepStrictEqual(bySys.body, { error: 'Forbidden' });
+
+  // Sem token → 401.
+  const anon = await request(app).get(`/api/v2/contracts/${id}/trail`);
+  assert.strictEqual(anon.status, 401);
+
+  // Admin em contrato inexistente → 404 sem contagem nem rótulos.
+  const notFound = await request(app).get(`/api/v2/contracts/${missing}/trail`).set(as(adminToken));
+  assert.strictEqual(notFound.status, 404);
+  assert.deepStrictEqual(notFound.body, { error: 'Contract not found' });
+
+  // Auditoria de leitura: 1 chamada = 1 evento (ator, contrato, timestamp),
+  // emitido antes do guard — 200 e 403 contam igual.
+  const captured = [];
+  events.setEmitter((event, dom, payload) => captured.push({ event, dom, payload }));
+  try {
+    const ok = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(adminToken));
+    assert.strictEqual(ok.status, 200);
+    const denied = await request(app).get(`/api/v2/contracts/${id}/trail`).set(as(prestadorToken));
+    assert.strictEqual(denied.status, 403);
+  } finally {
+    const serverEmitter = (event, dom, payload) => {
+      const io = require('../server').io;
+      if (io) io.to(`domain_${dom}`).emit(event, payload);
+    };
+    events.setEmitter(serverEmitter);
+  }
+  const reads = captured.filter((c) => c.event === 'contract_trail_read');
+  assert.strictEqual(reads.length, 2, `eventos: ${JSON.stringify(captured)}`);
+  assert.strictEqual(reads[0].dom, domainId);
+  assert.strictEqual(reads[0].payload.contract, id);
+  assert.ok(Number.isInteger(reads[0].payload.actor), 'ator presente');
+  assert.ok(!Number.isNaN(Date.parse(reads[0].payload.at)), 'timestamp presente');
+});
+
+test('FR-142 filtros AND, keyset sem repetição e validação da query', async () => {
+  const id = await createTrailContract('Trilha Filtros');
+  await request(app)
+    .put(`/api/v2/contracts/${id}`)
+    .set(as(adminToken))
+    .send({ name: 'Trilha Filtros II' });
+  await request(app)
+    .put(`/api/v2/contracts/${id}`)
+    .set(as(gestorToken))
+    .send({ forecast_date: futureDate(90) });
+
+  const db = getDomainDb(domainId);
+  const adminId = db.get("SELECT id FROM users WHERE email = 'eva@epsilon.test'").id;
+  const gestorId = db.get("SELECT id FROM users WHERE email = 'gilda@epsilon.test'").id;
+
+  // AND: um valor por dimensão; sem correspondência → página vazia, sem erro.
+  const both = await request(app)
+    .get(`/api/v2/contracts/${id}/trail?field=name&author=${adminId}`)
+    .set(as(adminToken));
+  assert.strictEqual(both.status, 200, JSON.stringify(both.body));
+  assert.strictEqual(both.body.entries.length, 1);
+  assert.strictEqual(both.body.entries[0].field, 'name');
+
+  const cross = await request(app)
+    .get(`/api/v2/contracts/${id}/trail?field=name&author=${gestorId}`)
+    .set(as(adminToken));
+  assert.strictEqual(cross.status, 200);
+  assert.deepStrictEqual(cross.body.entries, [], 'name do gestor não existe');
+  assert.strictEqual(cross.body.next_cursor, null);
+
+  const byAuthor = await request(app)
+    .get(`/api/v2/contracts/${id}/trail?author=${gestorId}`)
+    .set(as(adminToken));
+  assert.strictEqual(byAuthor.body.entries.length, 1);
+  assert.strictEqual(byAuthor.body.entries[0].field, 'forecast_date');
+
+  // Keyset: limit 2 sobre 3 entradas → 2 páginas, sem repetição nem omissão.
+  const page1 = await request(app).get(`/api/v2/contracts/${id}/trail?limit=2`).set(as(adminToken));
+  assert.strictEqual(page1.status, 200);
+  assert.strictEqual(page1.body.entries.length, 2);
+  assert.ok(page1.body.next_cursor, 'há segunda página');
+  const page2 = await request(app)
+    .get(`/api/v2/contracts/${id}/trail?limit=2&cursor=${encodeURIComponent(page1.body.next_cursor)}`)
+    .set(as(adminToken));
+  assert.strictEqual(page2.status, 200, JSON.stringify(page2.body));
+  assert.strictEqual(page2.body.entries.length, 1);
+  assert.strictEqual(page2.body.next_cursor, null);
+  const ids = [...page1.body.entries, ...page2.body.entries].map((e) => e.id);
+  assert.strictEqual(new Set(ids).size, 3, 'sem repetição nem omissão');
+  assert.deepStrictEqual(
+    ids,
+    [...page1.body.entries, ...page2.body.entries].map((e) => e.id)
+  );
+  assert.strictEqual(page1.body.entries[0].field, 'forecast_date', 'mais recente primeiro');
+
+  // Fail-fast da query: 400 com code estável, sem tocar nos dados.
+  const cases = [
+    ['cursor=lixo', 'TRAIL_CURSOR_INVALID'],
+    ['field=banana', 'TRAIL_FIELD_INVALID'],
+    ['field=name&field=status', 'TRAIL_FIELD_INVALID'],
+    ['author=-5', 'TRAIL_AUTHOR_INVALID'],
+    ['author=abc', 'TRAIL_AUTHOR_INVALID'],
+    ['limit=0', 'TRAIL_LIMIT_INVALID'],
+    ['limit=999', 'TRAIL_LIMIT_INVALID'],
+    ['limit=abc', 'TRAIL_LIMIT_INVALID'],
+  ];
+  for (const [query, codeExpected] of cases) {
+    const bad = await request(app).get(`/api/v2/contracts/${id}/trail?${query}`).set(as(adminToken));
+    assert.strictEqual(bad.status, 400, `${query} → ${bad.status}`);
+    assert.strictEqual(bad.body.code, codeExpected, query);
+    assert.strictEqual(typeof bad.body.error, 'string', `${query} carrega mensagem`);
+  }
+
+  // Cursor válido apontando para página vazia → 200 [] (US3 cenário 2).
+  const empty = await request(app)
+    .get(`/api/v2/contracts/${id}/trail?field=status`)
+    .set(as(adminToken));
+  assert.strictEqual(empty.status, 200);
+  assert.deepStrictEqual(empty.body.entries, []);
 });
