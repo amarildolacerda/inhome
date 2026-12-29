@@ -1,7 +1,30 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [05/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = **`8ccc58e`** + fechamento de E025 nesta sessão (commits `34c5bec` Wave 17, `9c91e60` docs QC PASS, `d665e4c` qc-report 00028, `8fd045a` compact, `8ccc58e` log autopilot; em seguida o commit de E025); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 26/26** — E025 e E026 com QC PASS em 2026-12-05; nenhum atestado pendente; roadmap restante: R2 (trilha de alterações), R4, R11 (P3); `HYP-002` aberta.
+> Atualizado em [29/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
+> Estado atual: `dev` = `origin/dev` = **`57b5fab`** (commits desta sessão: `002596e` feature E027, `b7abe00` docs fechamento, `57b5fab` QC + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 27/27** — E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29; nenhum atestado pendente; roadmap restante: R4, R11 (P3); `HYP-002` aberta.
+
+## Sessão O — 29/12 (Wave 18 — E027 trilha de alterações do contrato, R2)
+
+### Objetivo e resultado
+
+- Ciclo SDD completo da Wave 18 (épica E027, R2 do roadmap — pendência desde E019, feature `specs/00029-trilha-de-alteracoes-do-contrato`): Gate → Specify → Clarify → Plan → Checklist → Tasks → Analyze → Implement → QC executados de verdade no autopilot; 18/18 tasks `[X]`, `.completed` e `.qc-passed` criados, `qc-report.md` com **Overall Verdict: PASS** e `derive-completion-state` → `COMPLETION_STATE: complete` (0 issues).
+- Escopo: tabela `contract_history` append-only (`CREATE TABLE/INDEX IF NOT EXISTS`, sem backfill) gravada na mesma transação de toda mutação efetiva de contrato (criação = 1 entrada `criação` com resumo dos campos; UPDATE/prorrogação/encerramento = diff por coluna mutável com `updated_at`/`atrasado` isentos; vínculo/desvinculo = 1 entrada `prestadores` por prestador, escritor único = rota de vínculo; DELETE remove a trilha junto — LGPD), `GET /api/v2/contracts/:id/trail` newest-first com rótulos PT, filtros `field`/`author` em AND, keyset `created_at|id` e `limit` 1..200, guards 401/403/404 uniformes (`{error:'Forbidden'}` idêntico exista o contrato ou não), 400 `TRAIL_*_INVALID` fail-fast e evento `contract_trail_read` por leitura antes do guard; frontend `_TrailSection` (part file) com filtros e "Carregar mais".
+- Medidas do QC: unit **310/310**, smoke `backend/test.sh` **335/335**, `flutter test` **137/137**, `flutter analyze` **0**, `npm audit --audit-level=high` **exit 0** (1 moderate pré-existente); checklists **75/75**; manifest de 30 digests; cobertura informativa `history.js` 97,97% linhas.
+
+### Decisões
+
+- AN-001 (spec 14883 B > 10 KB) resolvida por compressão manual governada → 10213 B, 5/5 STF resolvidos, 0 marcadores; Analyze re-executado PASS (auto-remediação A1: AN-002/003/004/006).
+- Auditoria de leitura (T010) implementada como middleware `auditTrailRead` antes do `requireRole` — 1 evento por tentativa (200 e 403); a loja de auditoria segue fora do escopo (E010/E011).
+- `FR-029 ports` falhou com `EADDRINUSE`: o stack Docker do projeto (`inhome-backend-1`, porta 3001) estava em execução — usuário escolheu parar o stack; suíte re-executada 310/310. `test.sh` já documenta a porta 3199 por esse motivo.
+- Regressão em `maintenance_schedule_section_test` causada pela nova seção (tap sem `ensureVisible`): `_TrailSection` movida para depois da agenda no detalhe — nenhum alvo de teste pré-existente reposicionado.
+- Evidência da cascata FR-137 ausente no teste de delete: asserção adicionada no FR-009 (semeia linha de trilha → DELETE → 0 linhas).
+- Fechamento: `project-plan.md` E027 `[X]` + Progress **27/27** + Wave 18 Concluída, `roadmap.md` R2 → **Entregue**, `TODO.md` E027 `[X]`, `TECHNICAL.md` e `specs/plan/E027.md` QC PASS.
+
+### Próximo
+
+1. ~~Push de E027 em `dev`~~ — feito (`002596e` + `b7abe00` + `57b5fab` + compact).
+2. Promoção `dev` → `main` só com suíte verde + aprovação do dono (unit suite é o gate §II).
+3. Próximo item do roadmap: **R4** (acompanhamento de prestadores) e **R11** (itens P3); `HYP-002` aberta até uso real.
 
 ## Sessão N — 04–05/12 (Wave 17 — E026 checklist por tarefa, R10)
 
