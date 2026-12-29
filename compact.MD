@@ -1,7 +1,7 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado em [29/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = **`57b5fab`** (commits desta sessão: `002596e` feature E027, `b7abe00` docs fechamento, `57b5fab` QC + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 27/27** — E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29; nenhum atestado pendente; roadmap restante: R4, R11 (P3); `HYP-002` aberta.
+> Estado atual: `dev` = `origin/dev` = **`4296fd4`** (commits desta sessão: `002596e` feature E027, `b7abe00` docs fechamento, `57b5fab` QC, `4296fd4` Run Summary do autopilot + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 27/27** — E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29; nenhum atestado pendente; roadmap restante: R4, R11 (P3); `HYP-002` aberta.
 
 ## Sessão O — 29/12 (Wave 18 — E027 trilha de alterações do contrato, R2)
 
