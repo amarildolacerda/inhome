@@ -5,7 +5,7 @@
 **Overall Verdict**: PASS
 
 ## QC Scope Baseline
-- Baseline Commit: b00d988ceed76d67a17247d916c043f584b75a01
+- Baseline Commit: b7abe00a72c9a57b21929850871edf089949148b
 - Mode: Full
 - Prior Baseline: N/A
 - Changed Files: N/A
@@ -108,8 +108,8 @@
 ## QC Evidence Manifest
 | Path | SHA-256 |
 |------|---------|
-| TECHNICAL.md | 2b532aa907d94208bc390298a4477f214ae4518e5159d7066b415d76111f6c9d |
-| TODO.md | cb6f2c4dc44c54f95a9d864d17c12363321c64f47745ff10b1353d334ff3202b |
+| TECHNICAL.md | 0cf02ce6119983d910201943248cb82014d702a655d0cee0e19f3d4484028f92 |
+| TODO.md | 73427f8297ab71475786e1a1f724c1eeb19da3fa9ce68e08c68971d15f7352c9 |
 | backend/package-lock.json | 763e96a4eaf2f7901743bf425ea909c79283f6fa55b2e7c66563a9227de6bc09 |
 | backend/package.json | 8d3245ac66c314385ab1a56b2a16a5480edf4c021318153ec70021a4cad43e5b |
 | backend/src/config/database.js | 24df37cf9786b11e59cbf0870a5a0054d00e4f1ba19f0306fdd1edfa4a2a9941 |
@@ -119,7 +119,7 @@
 | backend/src/services/history.js | adcda46585910d93ec936fc4cb88fb3962fef04b8dec46bbe6729fceb5846c80 |
 | backend/src/services/history.test.js | 91377b98a69a45e09b4a63b3206486765f1b4222507edbeb652a97c82f379e91 |
 | backend/test.sh | 2fa9baf941e815a4c7299df5b58c25667c62634d19a9211ea4e008a8a704430a |
-| docs/roadmap.md | 99cca5b52f603c30663530b57dc57cf6b285c171f0bf2ea295c7e69989d95550 |
+| docs/roadmap.md | 6cb57212a70259e4542aebe97a89197dfc8a880984fb836b1992efbae305a75b |
 | frontend/lib/screens/contract_detail_screen.dart | 7a3b5ca86c75e6e4c62b56e0dc858ddf87c4ad108895394c9ac5bc62e21d1e1d |
 | frontend/lib/screens/contract_detail_screen_trail.dart | 07b0970077ca4b873e8b4223f78b2a3678e7ffdf34548aa02290e7eb370eda01 |
 | frontend/lib/services/api_service.dart | a51158258dba68dc16eeb260d127f96eb0b763f3272f4061d48f06151cede470 |
@@ -136,8 +136,8 @@
 | specs/00029-trilha-de-alteracoes-do-contrato/research.md | 24dc71a4bed6590b47f91d3bcfc7882d8e8dc80955b553ba7c6355188106a01f |
 | specs/00029-trilha-de-alteracoes-do-contrato/spec.md | e1cb097460d523d3ded3f5681026758336156df67bdf2e4aa6738fc474d20901 |
 | specs/00029-trilha-de-alteracoes-do-contrato/tasks.md | 968ad5a0b495dce942310258dd8c95d18b8c192752361346fe892f98269dcce6 |
-| specs/plan/E027.md | 8e15d3b7d86d36bccc61f0ac6b18ebeb45a8c38a35500f3704632ee019a265b5 |
-| specs/project-plan.md | 623b4ce652b88e31baab2ec442c7d85b43e53b0c7c482c8fcd27d1d1cd9ad1b2 |
+| specs/plan/E027.md | b703eb8ef883b3e5bdbb4e5ba3b523d83e5450c3fd34bf1691eab80286739756 |
+| specs/project-plan.md | 9465387944c10abcda6d9fe7b9c091d7e1fc134a80dca0ae3503ecb20c0da01d |
 
 ## Tool Recommendations
 - Nenhuma dependência nova instalada neste QC. Para conferir a seção Alterações em navegador real, rodar `flutter run -d chrome` localmente; nenhum cenário manual é exigido pela spec.
