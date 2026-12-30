@@ -17,7 +17,7 @@ dod_source: none
 | **Categories** | 26 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
 | **Waves** | 17 |
-| **Progress** | 27/27 épicos (E001–E027, Waves 1–18 concluídas; E025 e E026 com QC PASS em 2026-12-05; E027 com QC PASS em 2026-12-29 — trilha de alterações do contrato, R2) |
+| **Progress** | 27/28 épicos (E001–E027 concluídos, Waves 1–18; E028 registrada na Wave 19 — edição e abatimento de parcelas, gap do TODO financeiro do dono; E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29) |
 
 ## Epic Checklist
 
@@ -136,6 +136,12 @@ dod_source: none
 
 - [X] E027 [P2] [PRODUCT] {PRD:CAP-002} Trilha de alterações do contrato — quem mudou o quê, de qual valor para qual valor e quando [→ Details](plan/E027.md)
 
+### Wave 19 — Edição e abatimento de parcelas
+
+> Gap do TODO custom do dono (financeiro): editar parcela sem pagamento sem precisar excluir e encerrar parcela com desconto/abatimento. Registrada em 2026-12-29; decisões do dono — abatimento parcial permitido, exclusão mantida com 0 pagamentos, imutabilidade dos campos a partir do primeiro pagamento. Estende o financeiro de E018 (`00020`). Limites: sem estorno de abatimento, sem trilha em `contract_history` (E027), sem gateway bancário.
+
+- [ ] E028 [P2] [PRODUCT] {PRD:CAP-002,CAP-007} Edição de parcelas sem pagamento e encerramento por desconto/abatimento [→ Details](plan/E028.md)
+
 ## Dependency Diagram
 
 ```mermaid
@@ -201,6 +207,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 16 | E025 | Não | Concluída | 2026-12-05 | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026; reajuste automático segue fora |
 | 17 | E026 | Não | Concluída | 2026-12-05 | R10 do roadmap; checklist por finalidade na conclusão (clarify 2026-12-04: sem assinatura, bloqueio de obrigatórios); implementado em 2026-12-04, QC PASS em 2026-12-05; fecha lacuna de checklists da avaliação V3 |
 | 18 | E027 | Sim | Concluída | 2026-12-29 | R2 do roadmap (pendência desde E019); trilha de alterações de contrato sobre `routes/contracts.js` de E002, sem backfill e sem tocar na auditoria de acesso de E010/E011; implementado em 2026-12-29, QC PASS (310 unit / 335 smoke / 137 flutter) |
+| 19 | E028 | Não | Registrada | — | Gap do TODO financeiro do dono; estende E018 (spec `00020`) sobre `contract_installments`/`contract_payments`; abatimento parcial, exclusão com 0 pagamentos e imutabilidade pós-pagamento decididos pelo dono em 2026-12-29 |
 
 > **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 
@@ -214,6 +221,7 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 - **Wave 14**: E023 concluída (feature `00025`, QC PASS 2026-11-26); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010, com o canal `push` acrescentado por E025. Canal in-app e e-mail são os únicos configuráveis pelo usuário; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`. Gap do R8 (canal por etapa, tipos de evento além de `vigência`, régua por perfil) registrado no roadmap como item futuro.
 - **Wave 15**: E024 concluída; nota e ocorrências por prestador são derivadas de E002/E003/E012/E017, com leitura somente para admin/gestor no MVP. Nenhuma tabela de avaliação manual, SLA configurável ou app mobile entra nesta onda (`PDD-008`).
 - **Wave 18**: E027 concluída (QC PASS 2026-12-29; R2 do roadmap); grava eventos de alteração sobre `routes/contracts.js` de E002 e consulta na superfície de contrato de E019. Sem `[P]` — superfície de rotas de contrato compartilhada com o histórico de E019/E020/E021; sem backfill e sem tocar em `task_history` (E003) ou auditoria de acesso (E010/E011).
+- **Wave 19**: E028 registrada (gap do TODO financeiro do dono); estende E018 sobre `routes/finance.js`, `services/finance.js`, `financeAlerts.js`, `financeReport.js` e a seção financeira do detalhe de contrato. Sem `[P]` — superfície entregue por E018 em onda distinta; toca `config/database.js` só com migração aditiva de colunas.
 
 ## Coverage Validation
 
@@ -222,12 +230,12 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | Capability | Title | Priority | Epics |
 |------------|-------|----------|-------|
 | CAP-001 | Ciclo de domínio, papéis e acesso | P1 | E001, E015 |
-| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024, E027 |
+| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024, E027, E028 |
 | CAP-003 | Execução de tarefas com evidência | P1 | E003, E011, E012, E015, E016, E019, E022, E024 |
 | CAP-004 | Alertas de vigência e painel de próximos vencimentos | P1 | E004, E005, E013, E016, E017, E021, E022, E023 |
 | CAP-005 | Painel por papel | P1 | E006, E013, E014, E017, E024 |
 | CAP-006 | Busca e filtros | P1 | E007 |
-| CAP-007 | Relatório de serviços executados em PDF e CSV | P1 | E008 |
+| CAP-007 | Relatório de serviços executados em PDF e CSV | P1 | E008, E028 |
 | CAP-008 | Comunicação em tempo real entre sessões | P2 | E009, E016 |
 | CAP-009 | Avisos por e-mail quando o cliente tem envio configurado | P2 | E010 |
 
