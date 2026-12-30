@@ -13,11 +13,11 @@ dod_source: none
 | **Product** | Gestão de Contratos de Terceiros |
 | **Created** | 2026-09-27 |
 | **Status** | active |
-| **Epics** | 25 — 16 × P1, 9 × P2 |
-| **Categories** | 25 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
+| **Epics** | 26 — 16 × P1, 10 × P2 |
+| **Categories** | 26 PRODUCT, 0 TECHNICAL, 0 OPERATIONAL |
 | **Author** | Amarildo de Lacerda |
-| **Waves** | 16 |
-| **Progress** | 23/25 épicos (E001–E022 e E024, Waves 1–13 e 15 concluídas; E023 na Wave 14 reaberta; E025 registrado na Wave 16) |
+| **Waves** | 17 |
+| **Progress** | 27/28 épicos (E001–E027 concluídos, Waves 1–18; E028 registrada na Wave 19 — edição e abatimento de parcelas, gap do TODO financeiro do dono; E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29) |
 
 ## Epic Checklist
 
@@ -108,9 +108,9 @@ dod_source: none
 
 ### Wave 14 — Régua de notificação configurável
 
-> R8 do roadmap (`docs/roadmap.md`), quarto item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Wave 14 reaberta no plano em 2026-11-25; a épica P2 segue com spec `00025-regua-de-notificacao-configuravel`, implementação e QC preservados. Mantém as janelas de E004 e os canais in-app/e-mail opt-in de E010; WhatsApp segue fora e depende da revisão de `PDD-008`.
+> R8 do roadmap (`docs/roadmap.md`), quarto item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Wave 14 concluída: spec `00025-regua-de-notificacao-configuravel` com QC PASS em 2026-11-26; reaberta no plano em 2026-11-25 e fechada em 2026-12-01 como entregue. Mantém as janelas de E004 e os canais in-app/e-mail opt-in de E010 (push acrescentado por E025); WhatsApp segue fora e depende da revisão de `PDD-008`. Gap do R8 registrado no roadmap: canal configurável por etapa, tipos de evento além de `vigência` e régua por perfil ficam para item futuro.
 
-- [ ] E023 [P2] [PRODUCT] {PRD:CAP-004} Régua de notificação configurável — janelas, frequência e canais existentes [→ Details](plan/E023.md)
+- [X] E023 [P2] [PRODUCT] {PRD:CAP-004} Régua de notificação configurável — janelas, frequência e canais existentes [→ Details](plan/E023.md)
 
 ### Wave 15 — Desempenho do prestador
 
@@ -122,7 +122,25 @@ dod_source: none
 
 > Revisão de `PDD-008` em 2026-11-25: em vez de integração com WhatsApp, o usuário escolheu um app próprio que carrega o app web e recebe mensagens; mobile (R6) entra como épica P2. Reajuste automático permanece fora. Na Clarify de 2026-11-26 a forma do app virou PWA instalável com Web Push VAPID próprio — sem Android SDK no ambiente, então Android nativo, WebView e FCM ficaram fora — e o escopo clarificado está na feature workspace `00027-app-proprio-do-prestador`.
 
-- [ ] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
+- [X] E025 [P2] [PRODUCT] {PRD:CAP-003,CAP-004} App próprio do prestador — PWA instalável com push de atribuições e avisos da régua [→ Details](plan/E025.md)
+
+### Wave 17 — Checklist por tarefa
+
+> R10 do roadmap (`docs/roadmap.md`), sétimo item da pesquisa nov/2026 (`docs/pesquisa-mercado-2026-11.md`). Registrada em 2026-12-04: modelo de checklist por finalidade do contrato (`purposes`) com itens de evidência (texto ou foto), preenchido na conclusão e com obrigatórios bloqueando a conclusão; fecha a lacuna "checklists de conformidade" da avaliação V3. Clarify de 2026-12-04: sem assinatura no MVP (`PDD-009` e escolha do usuário), vale para todas as tarefas do contrato. Feature workspace `00028-checklist-por-tarefa`.
+
+- [X] E026 [P2] [PRODUCT] {PRD:CAP-003} Checklist por tarefa — modelo por finalidade com evidência por resposta na conclusão [→ Details](plan/E026.md)
+
+### Wave 18 — Trilha de alterações do contrato
+
+> R2 do roadmap (`docs/roadmap.md`), pendência desde a entrega de E019 (Wave 10). Registrada em 2026-12-05: registro de quem mudou o quê no contrato (status, vigência, cadastro) com valor anterior/novo e timestamp, consultável por contrato; a auditoria de acesso de E010/E011 não cobre mudança de cadastro. Limites: sem backfill histórico, sem trilha de outros módulos (tarefas já têm `task_history` de E003), sem notificação.
+
+- [X] E027 [P2] [PRODUCT] {PRD:CAP-002} Trilha de alterações do contrato — quem mudou o quê, de qual valor para qual valor e quando [→ Details](plan/E027.md)
+
+### Wave 19 — Edição e abatimento de parcelas
+
+> Gap do TODO custom do dono (financeiro): editar parcela sem pagamento sem precisar excluir e encerrar parcela com desconto/abatimento. Registrada em 2026-12-29; decisões do dono — abatimento parcial permitido, exclusão mantida com 0 pagamentos, imutabilidade dos campos a partir do primeiro pagamento. Estende o financeiro de E018 (`00020`). Limites: sem estorno de abatimento, sem trilha em `contract_history` (E027), sem gateway bancário.
+
+- [ ] E028 [P2] [PRODUCT] {PRD:CAP-002,CAP-007} Edição de parcelas sem pagamento e encerramento por desconto/abatimento [→ Details](plan/E028.md)
 
 ## Dependency Diagram
 
@@ -184,11 +202,14 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | 11 | E020 | Sim | Concluída | 2026-11-24 | R3 do roadmap; `PDD-007` revisada em 2026-11-23; abre após E019 |
 | 12 | E021 | Sim | Concluída | 2026-11-24 | R7 do roadmap (pesquisa nov/2026); abre após E020; QC PASS (spec `00023`) |
 | 13 | E022 | Não | Concluída | 2026-11-24 | P2 do research nov/2026; agenda recorrente cria tarefa sobre E003/E012 e alimenta E004; QC PASS (spec `00024`) |
-| 14 | E023 | Sim | Reaberta | — | R8 do roadmap; régua sobre E004/E010, sem WhatsApp e sem `PDD-008`; implementação e QC preservados na spec `00025` |
+| 14 | E023 | Sim | Concluída | 2026-11-26 | R8 do roadmap; régua sobre E004/E010 (push via E025), sem WhatsApp e sem `PDD-008`; QC PASS (spec `00025`); gap do R8 registrado no roadmap |
 | 15 | E024 | Sim | Concluída | 2026-11-25 | R9 do roadmap; nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual; depende da conclusão documental de E023 apenas na reabertura do plano |
-| 16 | E025 | Não | Registrada | — | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; reajuste automático segue fora |
+| 16 | E025 | Não | Concluída | 2026-12-05 | Revisão de `PDD-008` em 2026-11-25; app próprio (R6) substitui WhatsApp como canal; implementado em 2026-11-26 (PWA + Web Push VAPID), QC PASS em 2026-12-05 após waiver do dono ao atestado manual de SC-021/SC-026; reajuste automático segue fora |
+| 17 | E026 | Não | Concluída | 2026-12-05 | R10 do roadmap; checklist por finalidade na conclusão (clarify 2026-12-04: sem assinatura, bloqueio de obrigatórios); implementado em 2026-12-04, QC PASS em 2026-12-05; fecha lacuna de checklists da avaliação V3 |
+| 18 | E027 | Sim | Concluída | 2026-12-29 | R2 do roadmap (pendência desde E019); trilha de alterações de contrato sobre `routes/contracts.js` de E002, sem backfill e sem tocar na auditoria de acesso de E010/E011; implementado em 2026-12-29, QC PASS (310 unit / 335 smoke / 137 flutter) |
+| 19 | E028 | Não | Registrada | — | Gap do TODO financeiro do dono; estende E018 (spec `00020`) sobre `contract_installments`/`contract_payments`; abatimento parcial, exclusão com 0 pagamentos e imutabilidade pós-pagamento decididos pelo dono em 2026-12-29 |
 
-> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está reaberta no plano; Wave 15 está concluída.
+> **Status**: derivado dos checkboxes da Epic Checklist (onda concluída = todos os épicos `[X]`); data = último `QC Passed` dos markers `.qc-passed` dos épicos da onda. Wave 14 está concluída; Wave 15 está concluída. Waves 11–16 promovidas a `main` em 2026-12-01 (merge `735cc1b`).
 
 ## Parallel Execution Guidance
 
@@ -197,8 +218,10 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 - **Shared Resource Conflicts**: `backend/src/config/database.js` (E004 migração, E007 índices — ondas distintas); `frontend/lib/main.dart` e `app_theme.dart` (E006, compartilhado com qualquer trabalho de tela; E013 e E014 estendem na onda 6); `frontend/nginx.conf` (só E003); salas Socket.io `domain_<id>` (leitura por E004/E005, escrita já entregue); `backend/src/routes/tasks.js` e `frontend/lib/screens/tasks_screen.dart` (E003 origem, E012 extensão na onda 5, E015/E016 extensões na onda 8); `frontend/lib/screens/dashboard_screen.dart` (E006 origem, E013 reescrita na onda 6, E017 extensão na onda 7); `backend/src/routes/alerts.js` (E004 origem, E005 painel, E017 exclusão de perpétuos); migração preguiçosa em `config/database.js` na onda 8 (E015 convites, E016 mensagens/análises — executar em ordem).
 - **Waves 10–12**: E019, E020 e E021 concluídas (features `00021`, `00022` e `00023`); E021 criou tabelas de documentos do prestador e regra de bloqueio sobre `tasks.js`/`routes/contracts.js`, além do motor de E004. Ordem mantida (Wave Transition Protocol): E019 → E020 → E021. `backend/src/routes/documents.js` nasce em E019 e é superfície de E020/E021 se forem tocadas.
 - **Wave 13**: E022 concluída (feature `00024`); regras e ocorrências em tabelas próprias, grade fixa ancorada em `start_date`, tarefa por ocorrência sobre E003/E012 e alerta deduplicado no motor de E004. Sem dependência de `PDD-008`.
-- **Wave 14**: E023 reaberta no plano (feature `00025` com implementação e QC preservados); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010. Canal in-app e e-mail são os únicos considerados; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`.
+- **Wave 14**: E023 concluída (feature `00025`, QC PASS 2026-11-26); a régua reaproveita janelas, eventos e dedup de E004 e o envio opt-in de E010, com o canal `push` acrescentado por E025. Canal in-app e e-mail são os únicos configuráveis pelo usuário; qualquer integração com WhatsApp passa primeiro pela revisão de `PDD-008`. Gap do R8 (canal por etapa, tipos de evento além de `vigência`, régua por perfil) registrado no roadmap como item futuro.
 - **Wave 15**: E024 concluída; nota e ocorrências por prestador são derivadas de E002/E003/E012/E017, com leitura somente para admin/gestor no MVP. Nenhuma tabela de avaliação manual, SLA configurável ou app mobile entra nesta onda (`PDD-008`).
+- **Wave 18**: E027 concluída (QC PASS 2026-12-29; R2 do roadmap); grava eventos de alteração sobre `routes/contracts.js` de E002 e consulta na superfície de contrato de E019. Sem `[P]` — superfície de rotas de contrato compartilhada com o histórico de E019/E020/E021; sem backfill e sem tocar em `task_history` (E003) ou auditoria de acesso (E010/E011).
+- **Wave 19**: E028 registrada (gap do TODO financeiro do dono); estende E018 sobre `routes/finance.js`, `services/finance.js`, `financeAlerts.js`, `financeReport.js` e a seção financeira do detalhe de contrato. Sem `[P]` — superfície entregue por E018 em onda distinta; toca `config/database.js` só com migração aditiva de colunas.
 
 ## Coverage Validation
 
@@ -207,18 +230,18 @@ Aresta ausente de propósito: E004 consome `emitDomainEvent()` e a sala `domain_
 | Capability | Title | Priority | Epics |
 |------------|-------|----------|-------|
 | CAP-001 | Ciclo de domínio, papéis e acesso | P1 | E001, E015 |
-| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024 |
+| CAP-002 | Contrato e vigência | P1 | E002, E017, E019, E020, E021, E024, E027, E028 |
 | CAP-003 | Execução de tarefas com evidência | P1 | E003, E011, E012, E015, E016, E019, E022, E024 |
 | CAP-004 | Alertas de vigência e painel de próximos vencimentos | P1 | E004, E005, E013, E016, E017, E021, E022, E023 |
 | CAP-005 | Painel por papel | P1 | E006, E013, E014, E017, E024 |
 | CAP-006 | Busca e filtros | P1 | E007 |
-| CAP-007 | Relatório de serviços executados em PDF e CSV | P1 | E008 |
+| CAP-007 | Relatório de serviços executados em PDF e CSV | P1 | E008, E028 |
 | CAP-008 | Comunicação em tempo real entre sessões | P2 | E009, E016 |
 | CAP-009 | Avisos por e-mail quando o cliente tem envio configurado | P2 | E010 |
 
 9/9 capacidades cobertas. Digest do PRD no frontmatter: `79217e0462c05e3342ef34636a7e0c7169ac118e0113805b979c0d091b2000ca`.
 
-E015 e E016 (Wave 8) são extensões do V2 rastreadas às capacidades mais próximas — convite/visitante estende o ciclo de acesso e a execução de tarefas; chat reutiliza execução, alertas e tempo real. O mapa de capacidades do PRD permanece inalterado (9 CAPs), na mesma linha de E013/E014/E017. E019–E021 (Waves 10–12) seguem o mesmo padrão: gestão documental rastreada a CAP-002/CAP-003, importação de acervo a CAP-002 (cria contratos) e dossiê do prestador a CAP-002/CAP-004 (vínculo + alerta de vencimento). E022 (Wave 13) segue o mesmo padrão: agenda recorrente rastreada a CAP-003 (criação automática de tarefa) e CAP-004 (alerta de vencimento). E023 (Wave 14) amplia CAP-004 sem criar capacidade nova: a régua atua sobre janelas e canais já existentes em E004/E010. E024 (Wave 15) segue o mesmo padrão: nota e ocorrências derivam de tarefas e indicadores já produzidos por E002/E003/E012/E017 e aparecem no painel de admin/gestor.
+E015 e E016 (Wave 8) são extensões do V2 rastreadas às capacidades mais próximas — convite/visitante estende o ciclo de acesso e a execução de tarefas; chat reutiliza execução, alertas e tempo real. O mapa de capacidades do PRD permanece inalterado (9 CAPs), na mesma linha de E013/E014/E017. E019–E021 (Waves 10–12) seguem o mesmo padrão: gestão documental rastreada a CAP-002/CAP-003, importação de acervo a CAP-002 (cria contratos) e dossiê do prestador a CAP-002/CAP-004 (vínculo + alerta de vencimento). E022 (Wave 13) segue o mesmo padrão: agenda recorrente rastreada a CAP-003 (criação automática de tarefa) e CAP-004 (alerta de vencimento). E023 (Wave 14) amplia CAP-004 sem criar capacidade nova: a régua atua sobre janelas e canais já existentes em E004/E010. E024 (Wave 15) segue o mesmo padrão: nota e ocorrências derivam de tarefas e indicadores já produzidos por E002/E003/E012/E017 e aparecem no painel de admin/gestor. E027 (Wave 18) rastreia CAP-002: a trilha registra mutações de cadastro, status e vigência do contrato que E002 entrega, sem criar capacidade nova no PRD.
 
 ### SAD Coverage
 

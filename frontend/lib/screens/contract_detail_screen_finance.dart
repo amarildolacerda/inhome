@@ -15,7 +15,7 @@ String _brlCents(num cents) {
         RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
         (m) => '${m[1]}.',
       );
-  return '$sign''R\$ $grupo,$centavos';
+  return '$sign' 'R\$ $grupo,$centavos';
 }
 
 String _brDateFromIso(String iso) {
@@ -75,7 +75,9 @@ class _FinanceSectionState extends State<_FinanceSection> {
     final finance = _finance;
     if (finance == null) return const <String, dynamic>{};
     final value = finance['summary'];
-    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+    return value is Map
+        ? Map<String, dynamic>.from(value)
+        : <String, dynamic>{};
   }
 
   List<Map<String, dynamic>> get _installments {
@@ -89,8 +91,7 @@ class _FinanceSectionState extends State<_FinanceSection> {
         .toList();
   }
 
-  num _cents(Map<String, dynamic> row, String key) =>
-      (row[key] as num?) ?? 0;
+  num _cents(Map<String, dynamic> row, String key) => (row[key] as num?) ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +109,6 @@ class _FinanceSectionState extends State<_FinanceSection> {
                 Icon(Icons.account_balance_wallet_outlined,
                     size: 20, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
-                Text('Financeiro', style: theme.textTheme.titleMedium),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Atualizar financeiro',
@@ -145,8 +145,11 @@ class _FinanceSectionState extends State<_FinanceSection> {
                 spacing: 16,
                 runSpacing: 4,
                 children: [
-                  _metric('Previsto', _brlCents(_cents(summary, 'planned_cents'))),
+                  _metric(
+                      'Previsto', _brlCents(_cents(summary, 'planned_cents'))),
                   _metric('Pago', _brlCents(_cents(summary, 'paid_cents'))),
+                  _metric(
+                      'Abatido', _brlCents(_cents(summary, 'settled_cents'))),
                   _metric('Saldo', _brlCents(_cents(summary, 'balance_cents'))),
                   _metric('Atrasadas', '${_cents(summary, 'overdue_count')}'),
                 ],
@@ -200,7 +203,8 @@ class _FinanceSectionState extends State<_FinanceSection> {
     final paymentCount = payments is List ? payments.length : 0;
     return Semantics(
       container: true,
-      label: 'Parcela ${item['description']}, vencimento $due, saldo ${_brlCents(balance)}',
+      label:
+          'Parcela ${item['description']}, vencimento $due, saldo ${_brlCents(balance)}',
       child: ListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
@@ -216,26 +220,34 @@ class _FinanceSectionState extends State<_FinanceSection> {
         subtitle: Text(
           'Vence ${_brDateFromIso(due)} · pago ${_brlCents(_cents(item, 'paid_cents'))} · $paymentCount pagamento(s)',
         ),
-        trailing: balance > 0
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(_brlCents(balance)),
-                  IconButton(
-                    tooltip: 'Registrar pagamento',
-                    icon: const Icon(Icons.payments_outlined),
-                    onPressed: () => _showPaymentDialog(item),
-                  ),
-                  IconButton(
-                    tooltip: 'Excluir parcela',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: paymentCount == 0
-                        ? () => _delete(item)
-                        : null,
-                  ),
-                ],
-              )
-            : const Icon(Icons.verified_outlined, size: 20),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_brlCents(balance)),
+            if (balance > 0)
+              IconButton(
+                tooltip: 'Registrar pagamento',
+                icon: const Icon(Icons.payments_outlined),
+                onPressed: () => _showPaymentDialog(item),
+              ),
+            PopupMenuButton<String>(
+              tooltip: 'Ações da parcela',
+              onSelected: (action) {
+                if (action == 'edit') _showEditDialog(item);
+                if (action == 'settle') _showSettlementDialog(item);
+                if (action == 'delete') _delete(item);
+              },
+              itemBuilder: (context) => [
+                if (paymentCount == 0)
+                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                if (balance > 0)
+                  const PopupMenuItem(value: 'settle', child: Text('Abater')),
+                if (paymentCount == 0)
+                  const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -281,6 +293,49 @@ class _FinanceSectionState extends State<_FinanceSection> {
       ),
     );
     if (created == true) await _load();
+  }
+
+  Future<void> _showEditDialog(Map<String, dynamic> item) async {
+    final installmentId = (item['id'] as num?)?.toInt();
+    if (installmentId == null) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _EditInstallmentDialog(
+        description: '${item['description'] ?? ''}',
+        amountCents: _cents(item, 'amount_cents'),
+        dueDate: '${item['due_date'] ?? ''}',
+        onSubmit: (description, amountCents, dueDate) async {
+          await widget.api.updateInstallment(
+            widget.contractId,
+            installmentId,
+            description: description,
+            amountCents: amountCents,
+            dueDate: dueDate,
+          );
+        },
+      ),
+    );
+    if (saved == true) await _load();
+  }
+
+  Future<void> _showSettlementDialog(Map<String, dynamic> item) async {
+    final installmentId = (item['id'] as num?)?.toInt();
+    if (installmentId == null) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _SettlementDialog(
+        balanceCents: _cents(item, 'balance_cents'),
+        onSubmit: (amountCents, reason) async {
+          await widget.api.settleInstallment(
+            widget.contractId,
+            installmentId,
+            amountCents: amountCents,
+            reason: reason,
+          );
+        },
+      ),
+    );
+    if (saved == true) await _load();
   }
 
   Future<void> _showPaymentDialog(Map<String, dynamic> item) async {

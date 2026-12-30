@@ -62,3 +62,25 @@
 | 01:56:00 | QC | gate_check | Policy Auditor + Story Verifier + checklists | PASS | PI I–IV sem violação; US1–US4 e SC-021..026 rastreadas; 24/24 itens com spot-check de segurança | [spec.md](spec.md) |
 | 01:57:00 | QC | decision | Browser runtime probe | BLOCKED | nenhum runtime de navegador (nativa, MCP ou Playwright/Chromium); SC-021/SC-026 exigem Chrome real → `manual-test.md` PENDING | [manual-test.md](manual-test.md) |
 | 01:57:00 | QC | phase_complete | QC concluído com veredito BLOCKED | blocked | veredito registrado em `qc-report.md`; `.qc-passed` não gerado; pendente atestado humano (SC-021/SC-026) | [qc-report.md](qc-report.md) |
+
+## Run 2026-12-05 06:11:03
+
+| Timestamp | Phase | Event | Detail | Outcome | Rationale | Artifacts |
+|-----------|-------|-------|--------|---------|-----------|-----------|
+| 06:07:33 | Gate | gate_check | Config `## Autopilot` lido | Enabled: true | registro `**Enabled**: true` em `.github/sddp-config.md` | [.github/sddp-config.md](../../.github/sddp-config.md) |
+| 06:07:34 | Gate | gate_check | Product Document gate (planning-ready) | PASS valid=true | `validate-prd.mjs` com `--project-plan`; `projectPlanFreshness.valid=true`, capabilityDigest confere | [specs/prd.md](../prd.md) |
+| 06:07:35 | Gate | epic_update | Auto-selected epic E025 | App próprio do prestador | first unchecked epic in document order (`specs/project-plan.md` linha 125) | [specs/project-plan.md](../project-plan.md) |
+| 06:08:40 | Gate | gate_check | Technical Context Document gate (planning-ready) | PASS valid=true | `validate-sad.mjs`; 5/5 categorias, 7 fronteiras, 7 fluxos, 9 linhas de rastreio | [specs/sad.md](../sad.md) |
+| 06:09:30 | Gate | gate_check | Context Gatherer (full mode, autopilot) | CONTEXT_BLOCKED=false; FEATURE_DIR=specs/00027-app-proprio-do-prestador/ | resolução de contexto sem bloqueio; BRANCH=dev, docs de produto/técnico/Plano legíveis | [spec.md](spec.md) |
+| 06:11:03 | Gate | gate_check | Feature complete check (Step 1c) | COMPLETION_STATE=inconsistent (12 issues) | `derive-completion-state.mjs`: atestado de `manual-test.md` pendente + 9 digests de evidência QC desatualizados | [.qc-passed](.qc-passed) |
+| 06:11:03 | Gate | halt | Step 1c falhou: estado inconsistente da feature | HALT at Gate | halt condition 5 (estado do marcador inconsistente) e 3 (atestado humano pendente); retomada exige atestar `manual-test.md` e depois `/sddp-qc` | [manual-test.md](manual-test.md), [qc-report.md](qc-report.md) |
+
+## Run Summary
+
+| Phase | Status | Key Artifact |
+|-------|--------|--------------|
+| Gate | ✗ HALTED | [.github/sddp-config.md](../../.github/sddp-config.md) |
+
+**Result**: HALTED at Gate — `COMPLETION_STATE=inconsistent`: `manual-test.md` sem atestado humano (SC-021/SC-026) + 9 digests de evidência QC desatualizados após a Wave 17
+**Epic**: E025 — not marked (pipeline halted at Gate) ([specs/project-plan.md](../project-plan.md))
+**Duration**: 06:07:33 → 06:12:21

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../services/api_service.dart';
+import '../services/checklist_api.dart';
+import 'checklist_round_dialog.dart';
 
 /// Linha de tarefa compartilhada com a lista plana de tarefas [FR-010]:
 /// ícone do status em português ([Task.flow]), avanço de um passo via
@@ -95,6 +97,31 @@ class _TaskListTileState extends State<TaskListTile> {
     return text;
   }
 
+  /// [FR-131]: com modelo ativo na finalidade, abre a rodada de checklist
+  /// antes do PATCH para Revisão; sem modelo devolve lista vazia e o fluxo
+  /// atual segue intacto (FR-133). `null` cancela o envio. Falha na leitura
+  /// também segue sem checklist — o backend é a garantia: com modelo ativo o
+  /// PATCH sem rodada responde 400 CHECKLIST_RESPONSES_MISSING.
+  Future<List<Map<String, dynamic>>?> _collectChecklistRound() async {
+    try {
+      final result = await ChecklistApi(api).taskChecklist(widget.task.id);
+      final model = result['checklist'];
+      if (model is! Map || model['active'] != true) return const [];
+      final rawItems = model['items'];
+      final items = rawItems is List
+          ? rawItems
+              .whereType<Map>()
+              .map((entry) => entry.cast<String, dynamic>())
+              .toList()
+          : <Map<String, dynamic>>[];
+      if (items.isEmpty) return const [];
+      if (!mounted) return null;
+      return await ChecklistRoundDialog.open(context, items: items);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<void> _cycleStatus() async {
     final current = widget.task.flowIndex;
     // Concluída é o fim do fluxo; status fora do fluxo não tem próximo passo.
@@ -106,6 +133,11 @@ class _TaskListTileState extends State<TaskListTile> {
       final text = await _askConclusionText();
       if (text == null) return;
       body['text'] = text;
+    }
+    if (next == Task.review) {
+      final round = await _collectChecklistRound();
+      if (round == null) return; // usuário cancelou a rodada
+      if (round.isNotEmpty) body['checklist'] = round;
     }
 
     try {
@@ -135,6 +167,13 @@ class _TaskListTileState extends State<TaskListTile> {
           return 'A conclusão exige o texto da tarefa';
         case 'TASK_INVALID_FLOW':
           return 'Fluxo inválido para esta tarefa';
+        // 00028 E026: códigos estáveis do checklist (FR-131).
+        case 'CHECKLIST_RESPONSES_MISSING':
+          return 'Responda todos os itens obrigatórios do checklist';
+        case 'CHECKLIST_ROUND_REQUIRED':
+          return 'A tarefa exige o checklist respondido antes de concluir';
+        case 'CHECKLIST_ITEM_UNKNOWN':
+          return 'Item do checklist fora do modelo vigente';
       }
     }
     var text = error.toString().trim();

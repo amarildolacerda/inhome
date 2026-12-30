@@ -78,6 +78,8 @@ app.use('/api/v2/users', require('./routes/users'));
 // 00016 E015: convites de acesso temporário e cadastro público de visitante.
 app.use('/api/v2/invites', require('./routes/invites'));
 app.use('/api/v2/purposes', require('./routes/finalidades'));
+// 00028 E026: modelo de checklist por finalidade (rotas /:purposeId/checklist).
+app.use('/api/v2/purposes', require('./routes/checklist').purposes);
 app.use('/api/v2/contracts', require('./routes/contracts'));
 app.use('/api/v2/contracts', require('./routes/definitions'));
 app.use('/api/v2/contracts', require('./routes/workflow'));
@@ -97,6 +99,8 @@ const maintenanceRouter = require('./routes/maintenanceSchedules');
 app.use('/api/v2/contracts', maintenanceRouter.nested);
 app.use('/api/v2/maintenance', maintenanceRouter);
 app.use('/api/v2/tasks', tasksRouter);
+// 00028 E026: leitura da rodada de checklist na tarefa (/:id/checklist).
+app.use('/api/v2/tasks', require('./routes/checklist').tasks);
 app.use('/api/v2/tasks', require('./routes/executionPlan'));
 app.use('/api/v2/tasks', require('./routes/comments'));
 app.use('/api/v2/tasks', require('./routes/attachments'));

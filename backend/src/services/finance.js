@@ -44,7 +44,15 @@ function paymentRows(db, installmentId) {
 function decorateInstallment(db, row, today) {
   const amountCents = asCents(row.amount_cents);
   const paidCents = asCents(row.paid_cents);
-  const balanceCents = amountCents - paidCents;
+  const settledCents = asCents(row.settled_cents);
+  const balanceCents = amountCents - paidCents - settledCents;
+  const status = settledCents > 0 && balanceCents <= 0
+    ? 'abatida'
+    : balanceCents <= 0
+      ? 'paga'
+      : balanceCents > 0 && row.due_date < today
+        ? 'atrasada'
+        : 'aberta';
   return {
     id: row.id,
     contract_id: row.contract_id,
@@ -52,8 +60,10 @@ function decorateInstallment(db, row, today) {
     amount_cents: amountCents,
     due_date: row.due_date,
     paid_cents: paidCents,
+    settled_cents: settledCents,
     balance_cents: balanceCents,
     overdue: balanceCents > 0 && row.due_date < today,
+    status,
     payments: paymentRows(db, row.id),
   };
 }
@@ -61,11 +71,14 @@ function decorateInstallment(db, row, today) {
 function groupedInstallments(db, where = '', params = []) {
   return db.all(
     `SELECT i.id, i.contract_id, i.description, i.amount_cents, i.due_date,
-            COALESCE(SUM(p.amount_cents), 0) AS paid_cents
+            COALESCE((SELECT SUM(p.amount_cents)
+                        FROM contract_payments p
+                       WHERE p.installment_id = i.id), 0) AS paid_cents,
+            COALESCE((SELECT SUM(s.amount_cents)
+                        FROM contract_installment_settlements s
+                       WHERE s.installment_id = i.id), 0) AS settled_cents
        FROM contract_installments i
-       LEFT JOIN contract_payments p ON p.installment_id = i.id
       ${where}
-      GROUP BY i.id
       ORDER BY i.due_date, i.id`,
     params
   );
@@ -81,13 +94,15 @@ function getContractFinance(db, contractId) {
   );
   const plannedCents = installments.reduce((sum, item) => sum + item.amount_cents, 0);
   const paidCents = installments.reduce((sum, item) => sum + item.paid_cents, 0);
+  const settledCents = installments.reduce((sum, item) => sum + item.settled_cents, 0);
   return {
     contract_id: contract.id,
     contract_name: contract.name,
     summary: {
       planned_cents: plannedCents,
       paid_cents: paidCents,
-      balance_cents: plannedCents - paidCents,
+      settled_cents: settledCents,
+      balance_cents: plannedCents - paidCents - settledCents,
       overdue_count: installments.filter((item) => item.overdue).length,
       installments_count: installments.length,
     },
@@ -102,12 +117,15 @@ function getDomainFinance(db) {
   const rows = groupedInstallments(db);
   const plannedCents = rows.reduce((sum, row) => sum + asCents(row.amount_cents), 0);
   const paidCents = rows.reduce((sum, row) => sum + asCents(row.paid_cents), 0);
+  const settledCents = rows.reduce((sum, row) => sum + asCents(row.settled_cents), 0);
   return {
     planned_cents: plannedCents,
     paid_cents: paidCents,
-    balance_cents: plannedCents - paidCents,
+    settled_cents: settledCents,
+    balance_cents: plannedCents - paidCents - settledCents,
     overdue_count: rows.filter(
-      (row) => asCents(row.paid_cents) < asCents(row.amount_cents) && row.due_date < today
+      (row) => asCents(row.amount_cents) - asCents(row.paid_cents) - asCents(row.settled_cents) > 0
+        && row.due_date < today
     ).length,
     installments_count: rows.length,
     contracts_count: new Set(rows.map((row) => row.contract_id)).size,

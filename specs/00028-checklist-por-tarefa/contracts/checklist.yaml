@@ -1,0 +1,299 @@
+openapi: 3.0.3
+info:
+  title: Checklist por tarefa — E026
+  version: 1.0.0
+  description: Modelo de checklist por finalidade e rodada de respostas no envio para Revisão.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerAuth: []
+paths:
+  /api/v2/purposes/{purposeId}/checklist:
+    parameters:
+      - $ref: '#/components/parameters/PurposeId'
+    get:
+      summary: Modelo de checklist da finalidade (admin/gestor)
+      responses:
+        '200':
+          description: Modelo e itens na ordem; `checklist: null` quando nunca criado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checklist]
+                properties:
+                  checklist:
+                    oneOf:
+                      - $ref: '#/components/schemas/ChecklistModel'
+                      - type: 'null'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      summary: Substitui o modelo inteiro e seus itens (FR-128/FR-129)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                active:
+                  type: boolean
+                  description: Ativa o modelo junto da gravação (opcional).
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/ChecklistItemInput'
+      responses:
+        '200':
+          description: Modelo gravado sem parcial.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checklist]
+                properties:
+                  checklist:
+                    $ref: '#/components/schemas/ChecklistModel'
+        '400':
+          description: '`CHECKLIST_MODEL_INVALID` — sem itens, rótulo vazio/fora de 1..200 ou kind desconhecido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v2/purposes/{purposeId}/checklist/status:
+    parameters:
+      - $ref: '#/components/parameters/PurposeId'
+    patch:
+      summary: Ativa ou desativa o modelo (FR-130)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Estado novo; itens e respostas preservados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checklist]
+                properties:
+                  checklist:
+                    $ref: '#/components/schemas/ChecklistModel'
+        '404':
+          description: Modelo inexistente.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v2/tasks/{id}/checklist:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      summary: Itens vigentes e respostas da tarefa (FR-134)
+      responses:
+        '200':
+          description: Modelo vigente da finalidade do contrato + última rodada respondida.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checklist, responses]
+                properties:
+                  checklist:
+                    oneOf:
+                      - $ref: '#/components/schemas/ChecklistModel'
+                      - type: 'null'
+                  responses:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChecklistResponse'
+        '404':
+          description: Tarefa inexistente no domínio.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v2/tasks/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    patch:
+      summary: Transição de status; em `Revisão` aceita a rodada do checklist (FR-131/FR-132)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: ['A Fazer', 'Em Progresso', 'Revisão', 'Concluída']
+                text:
+                  type: string
+                  description: Declaração de término (só em Concluída, como hoje).
+                checklist:
+                  type: array
+                  description: Rodada completa exigida ao entrar em Revisão quando há modelo ativo.
+                  items:
+                    type: object
+                    required: [item_id]
+                    properties:
+                      item_id:
+                        type: integer
+                      text:
+                        type: string
+                        maxLength: 4000
+                      photo:
+                        $ref: '#/components/schemas/PhotoPayload'
+      responses:
+        '200':
+          description: Transição aplicada com a rodada gravada (ou sem exigência nova sem modelo ativo).
+        '400':
+          description: >
+            `CHECKLIST_RESPONSES_MISSING` com `missing` (itens obrigatórios ausentes),
+            foto recusada pelo upload.js, ou `TASK_INVALID_FLOW` atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PurposeId:
+      name: purposeId
+      in: path
+      required: true
+      schema:
+        type: integer
+    TaskId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    Unauthorized:
+      description: Sem JWT.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Papel ou domínio sem permissão.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: Código estável aditivo (fase 5).
+        missing:
+          type: array
+          items:
+            type: integer
+          description: Itens obrigatórios sem resposta (FR-131).
+    ChecklistItemInput:
+      type: object
+      required: [label, kind, required, position]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum: [text, photo]
+        required:
+          type: boolean
+        position:
+          type: integer
+    ChecklistItem:
+      type: object
+      required: [id, label, kind, required, position, active]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [text, photo]
+        required:
+          type: boolean
+        position:
+          type: integer
+        active:
+          type: boolean
+    ChecklistModel:
+      type: object
+      required: [id, purpose_id, active, items]
+      properties:
+        id:
+          type: integer
+        purpose_id:
+          type: integer
+        active:
+          type: boolean
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+    ChecklistResponse:
+      type: object
+      required: [item_id, submitted_at]
+      properties:
+        item_id:
+          type: integer
+        text:
+          type: string
+          nullable: true
+        photo_path:
+          type: string
+          nullable: true
+        submitted_by:
+          type: integer
+        submitted_at:
+          type: string
+          format: date-time
+    PhotoPayload:
+      type: object
+      required: [filename, dataBase64]
+      properties:
+        filename:
+          type: string
+        dataBase64:
+          type: string
+          description: Base64 puro ou data URI; validado por decodeAndValidate (E003).

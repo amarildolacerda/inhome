@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'finalidades_checklist_editor.dart';
 
 /// Purpose dictionary administration (FR-005).
 /// Reads are allowed for admin and gestor; create, rename and retire are
@@ -19,6 +20,9 @@ class _FinalidadesScreenState extends State<FinalidadesScreen> {
   String? _role;
 
   bool get _isAdmin => _role == 'admin';
+
+  /// 00028 E026 (FR-128): admin e gestor definem o checklist da finalidade.
+  bool get _canDefineChecklist => _role == 'admin' || _role == 'gestor';
 
   @override
   void initState() {
@@ -207,22 +211,43 @@ class _FinalidadesScreenState extends State<FinalidadesScreen> {
                                     fontWeight: FontWeight.w600),
                               ),
                               subtitle: const Text('Finalidade de contrato'),
-                              trailing: _isAdmin
+                              trailing: _canDefineChecklist
                                   ? Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        IconButton(
-                                          tooltip: 'Editar finalidade',
-                                          icon: const Icon(Icons.edit_outlined),
-                                          onPressed: () => _showFinalidadeDialog(
-                                              finalidade: finalidade),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Retirar finalidade',
-                                          icon: const Icon(Icons.delete_outline),
-                                          onPressed: () =>
-                                              _retireFinalidade(finalidade),
-                                        ),
+                                        if (_isAdmin)
+                                          IconButton(
+                                            tooltip: 'Editar finalidade',
+                                            icon: const Icon(Icons.edit_outlined),
+                                            onPressed: () => _showFinalidadeDialog(
+                                                finalidade: finalidade),
+                                          ),
+                                        if (_isAdmin)
+                                          IconButton(
+                                            tooltip: 'Retirar finalidade',
+                                            icon: const Icon(Icons.delete_outline),
+                                            onPressed: () =>
+                                                _retireFinalidade(finalidade),
+                                          ),
+                                        if (_canDefineChecklist)
+                                          IconButton(
+                                            tooltip: 'Checklist da finalidade',
+                                            icon: const Icon(Icons.checklist_outlined),
+                                            onPressed: () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    FinalidadeChecklistEditor(
+                                                  purposeId:
+                                                      (finalidade['id'] as num)
+                                                          .toInt(),
+                                                  purposeName:
+                                                      (finalidade['name'] ?? '')
+                                                          .toString(),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     )
                                   : null,

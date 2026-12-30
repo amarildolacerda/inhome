@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: Trilha de alterações do contrato — E027
+  version: 1.0.0
+  description: >
+    Leitura da trilha append-only de mutações de um contrato (FR-140/FR-141/FR-142).
+    Somente leitura: a gravação acontece dentro das rotas de contrato já
+    existentes e está documentada em `write-path.md` (contrato interno, sem
+    endpoint novo). Prefixo e envelope seguem `backend/src/routes/contracts.js`:
+    montagem em `/api/v2/contracts`, erro como `{ error, code? }`.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerAuth: []
+paths:
+  /api/v2/contracts/{id}/trail:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+    get:
+      summary: Trilha de alterações do contrato (admin/gestor)
+      description: >
+        Timeline de eventos de mutação do contrato, mais recente primeiro
+        (ORDER BY created_at DESC, id DESC), com rótulo legível do campo e
+        valores anterior → novo (FR-140). Papéis diferentes de admin/gestor
+        recebem 403 sem nenhum dado de evento (FR-141). Filtro por campo e por
+        autor combinados com AND, um valor cada, sobre paginação keyset por
+        cursor em (created_at, id) que não repete nem omite entradas (FR-142).
+        Cadeia de guarda: `authenticateToken` → `scopeDomain()` (router) →
+        `requireRole('admin', 'gestor')` (rota).
+      operationId: getContractTrail
+      parameters:
+        - name: field
+          in: query
+          required: false
+          description: >
+            Filtra por um valor de campo, ex.: `status`, `start_date`,
+            `forecast_date`, `name`, `object`, `purpose_id`, `perpetual`,
+            `prestadores` ou `criacao`. Um único valor; a lista de campos
+            rastreados é aberta (toda coluna mutável, FR-137), então o
+            parâmetro é texto livre: valor sem correspondência devolve página
+            vazia, sem erro (US3 cenário 3).
+          schema:
+            type: string
+        - name: author
+          in: query
+          required: false
+          description: >
+            Filtra por autor (user id) — um único valor. Combinado com `field`
+            por AND quando os dois estão ativos (FR-142). Valor não numérico
+            (ex.: `author=abc`) responde 400.
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          description: >
+            Cursor opaco de keyset sobre o par (created_at, id) da última
+            entrada da página anterior — estável sob append concorrente; não
+            repete nem omite entradas (SC-034). Ausente = primeira página.
+            Emitido para o contrato e para os filtros `field`/`author` ativos
+            na requisição que o gerou: reuso com outro contrato, filtro ou
+            ordenação responde 400, nunca uma página desalinhada.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: >
+            Tamanho da página; padrão de implementação 50, faixa 1..200;
+            fora da faixa responde 400.
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: >
+            Página de entradas em ordem decrescente. Página vazia (sem
+            eventos, contrato anterior ao backfill ou filtro sem
+            correspondência) responde 200 com `entries: []` e
+            `next_cursor: null`, sem erro. `next_cursor: null` = fim dos
+            resultados; uma página cheia com fim de lista devolve cursor nulo
+            (US3 cenário 4).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, next_cursor, limit]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TrailEntry'
+                  next_cursor:
+                    type: string
+                    nullable: true
+                    description: Cursor opaco da próxima página; null quando não há mais.
+                  limit:
+                    type: integer
+                    description: Limite efetivo aplicado.
+              example:
+                entries:
+                  - id: 42
+                    contract_id: 7
+                    field: status
+                    field_label: Status
+                    old_value: Em elaboração
+                    new_value: Vigente
+                    author_id: 3
+                    author_name: Ana Souza
+                    created_at: '2026-12-05T14:30:00.000Z'
+                next_cursor: 'opaco-exemplo'
+                limit: 50
+        '400':
+          description: >
+            `TRAIL_CURSOR_INVALID` — código único de validação da query,
+            em qualquer um destes casos: cursor ilegível, fora do contrato ou
+            emitido sob outro filtro ou ordenação (página desalinhada é
+            rejeitada, nunca devolvida); `limit` fora de 1..200; `author` não
+            numérico (ex.: `author=abc`); parâmetro de query repetido
+            (ex.: `field=status&field=name`). Formato `{ error, code }`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Invalid query parameter
+                code: TRAIL_CURSOR_INVALID
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: >
+            Contrato inexistente ou pertencente a outro domínio — vistos como
+            inexistentes no domínio do chamador, mesmo corpo nos dois casos
+            (`{ error: 'Contract not found' }`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: >
+            Falha interna inesperada — corpo `{ error }` (plan §Error Handling
+            Strategy: log em stdout, a API segue).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ContractId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    Unauthorized:
+      description: >
+        Authorization ausente ou sem Bearer — `{ error: 'Access token required' }`.
+        401 vale só para token ausente; token presente mas inválido ou expirado
+        responde 403 (ver Forbidden).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: >
+        Papel fora de admin/gestor (prestador, auditor, visitante,
+        system_admin) — 403 sem dados de evento, exatamente
+        `{ error: 'Forbidden' }` (FR-141), idêntico exista o contrato ou não
+        (mesmo status, corpo e latência; sem existência, contagem de entradas
+        nem rótulos de campo). Sessão de domínio suspenso ou inválida também
+        responde 403. JWT presente mas inválido ou expirado responde 403 com
+        `{ error: 'Invalid or expired token' }` (`authenticateToken`, E001) —
+        caso de autenticação distinto do papel negado, com corpo diferente do
+        `Forbidden`. Contrato inexistente ou de outro domínio responde 404
+        (visto como inexistente no domínio do chamador).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: Código estável aditivo, presente quando o erro carrega um.
+    TrailEntry:
+      type: object
+      description: >
+        Evento append-only de mutação efetiva de contrato. A entrada de
+        criação é única (campo `criacao`, anterior null, novo = resumo dos
+        campos preenchidos) e vinculo/desvinculo de prestador vira uma entrada
+        por prestador no campo `prestadores` (Key Entities). Nenhuma rota HTTP
+        altera estas entradas; apenas a exclusão em cascata do contrato as
+        remove (LGPD, STF-005).
+      required: [id, contract_id, field, field_label, old_value, new_value, author_id, author_name, created_at]
+      properties:
+        id:
+          type: integer
+          description: Autoincrement monótono — desempate estável do cursor keyset (STF-002).
+        contract_id:
+          type: integer
+        field:
+          type: string
+          description: >
+            Chave canônica do campo rastreado (coluna mutável do contrato ou
+            `prestadores`), ou o pseudo-campo `criacao`. Texto livre e aberto
+            — colunas novas entram sem mudança de contrato da API (clarify
+            2026-12-05).
+        field_label:
+          type: string
+          description: >
+            Rótulo legível em português para a timeline, ex. "Status",
+            "Previsão de término", "Criação", "Prestadores" (FR-140).
+        old_value:
+          type: string
+          nullable: true
+          description: >
+            Valor anterior como texto; null na entrada `criacao` (exibido
+            como "—") e no vínculo de prestador (também exibido como "—").
+        new_value:
+          type: string
+          nullable: true
+          description: >
+            Valor novo como texto; null no desvinculo de prestador (exibido
+            como "—"). Na entrada `criacao`, resumo dos campos preenchidos.
+        author_id:
+          type: integer
+          description: user id de quem efetuou a mutação.
+        author_name:
+          type: string
+          description: Nome do autor, para exibição sem join no cliente.
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp da mutação (UTC), primeira chave do keyset.

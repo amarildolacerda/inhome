@@ -144,13 +144,17 @@ jcount_true() { # array_key bool_key -> rows where the key is strictly true
   ' "$RESP_FILE" "$1" "$2"
 }
 
-jlen() { # array_key -> number of elements in that array
+jlen() { # dotted key -> number of elements in that array
   node -e '
     const fs = require("fs");
     let rows = [];
     try {
-      const doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-      rows = doc[process.argv[2]] || [];
+      let doc = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      for (const k of process.argv[2].split(".")) {
+        if (doc === null || doc === undefined) { doc = undefined; break; }
+        doc = doc[k];
+      }
+      rows = doc || [];
     } catch (_) { rows = []; }
     process.stdout.write(String(Array.isArray(rows) ? rows.length : 0));
   ' "$RESP_FILE" "$1"
@@ -971,6 +975,151 @@ api GET /api/v2/push/subscriptions "" "$ADMIN_TOKEN"
 check_val "aparelho removido" "0" "$(jlen subscriptions)"
 api DELETE "/api/v2/push/subscriptions/$PUSH_SUB_ID" "" "$ADMIN_TOKEN"
 check_http "DELETE /subscriptions (removido de novo)" 404
+
+# --- 26. Checklist por tarefa (00028 / E026) --------------------------------
+echo ""
+echo "=== 26. Checklist por tarefa (E026) ==="
+
+# finalidade nova + contrato próprio: o checklist vale por finalidade (FR-128)
+api POST /api/v2/purposes '{"name":"Checklist Smoke"}' "$ADMIN_TOKEN"
+check_http "POST /api/v2/purposes (checklist)" 201
+CHK_PURPOSE_ID="$(jget finalidade.id)"
+check_nonempty "finalidade do checklist" "$CHK_PURPOSE_ID"
+
+api POST /api/v2/contracts "{\"name\":\"E026 Smoke\",\"purpose_id\":$CHK_PURPOSE_ID,\"start_date\":\"2026-01-01\",\"forecast_date\":\"2027-12-31\"}" "$ADMIN_TOKEN"
+check_http "POST /api/v2/contracts (E026)" 201
+CHK_CONTRACT_ID="$(jget contract.id)"
+
+# FR-084: com dossiê já configurado (seção 24), o checklist global exige ASO
+# vigente — Sol recebe e confere o documento antes dos vínculos desta seção.
+CHK_ASO_30="$(date -d '+30 days' +%F)"
+CHK_PDF="$(printf '%%PDF-1.4 smoke-e026' | base64 -w0)"
+api POST "/api/v2/providers/$PRESTADOR_ID/documents" "{\"type\":\"ASO\",\"number\":\"ASO-E026\",\"validUntil\":\"$CHK_ASO_30\",\"fileName\":\"aso.pdf\",\"dataBase64\":\"$CHK_PDF\"}" "$ADMIN_TOKEN"
+check_http "ASO do prestador (E026)" 201
+CHK_ASO_ID="$(jget document.id)"
+api PATCH "/api/v2/providers/$PRESTADOR_ID/documents/$CHK_ASO_ID" '{"review":{}}' "$ADMIN_TOKEN"
+check_http "conferência do ASO (E026)" 200
+
+api POST "/api/v2/contracts/$CHK_CONTRACT_ID/providers" "{\"user_id\":$PRESTADOR_ID}" "$ADMIN_TOKEN"
+check_http "POST providers (E026)" 201
+
+# FR-129: payload inválido recusa antes de qualquer escrita
+api PUT "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" '{"items":[]}' "$ADMIN_TOKEN"
+check_http "PUT checklist (sem itens)" 400
+check_val "code CHECKLIST_MODEL_INVALID" "CHECKLIST_MODEL_INVALID" "$(jget code)"
+
+# FR-128: admin define o modelo inteiro com itens ordenados
+api PUT "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" '{"items":[{"label":"Evidência de execução","kind":"text","required":true,"position":0},{"label":"Foto da parede","kind":"photo","required":true,"position":1}]}' "$ADMIN_TOKEN"
+check_http "PUT checklist (modelo válido)" 200
+check_val "dois itens no modelo" "2" "$(jlen checklist.items)"
+check_val "modelo nasce inativo" "false" "$(jget checklist.active)"
+CHK_TEXT_ID="$(jget checklist.items.0.id)"
+CHK_PHOTO_ID="$(jget checklist.items.1.id)"
+check_nonempty "id do item de texto" "$CHK_TEXT_ID"
+check_nonempty "id do item de foto" "$CHK_PHOTO_ID"
+
+# guards: sessão exigida e matriz de papéis (só admin/gestor define)
+api PUT "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" '{"items":[{"label":"X","kind":"text","required":false,"position":0}]}'
+check_http "PUT checklist (sem token)" 401
+api PUT "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" '{"items":[{"label":"X","kind":"text","required":false,"position":0}]}' "$PRESTADOR_TOKEN"
+check_http "PUT checklist (prestador)" 403
+
+# FR-130: ativar grava activated_at; desativar preserva itens
+api PATCH "/api/v2/purposes/$CHK_PURPOSE_ID/checklist/status" '{"active":true}' "$ADMIN_TOKEN"
+check_http "PATCH checklist/status (ativar)" 200
+check_val "modelo ativo" "true" "$(jget checklist.active)"
+check_nonempty "activated_at gravado" "$(jget checklist.activated_at)"
+
+# FR-131: envio para Revisão exige a rodada completa do modelo vigente
+api POST "/api/v2/contracts/$CHK_CONTRACT_ID/tasks" "{\"title\":\"E026 rodada\",\"assignee_id\":$PRESTADOR_ID}" "$ADMIN_TOKEN"
+check_http "POST tasks (E026)" 201
+CHK_TASK_ID="$(jget task.id)"
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" '{"status":"Em Progresso"}' "$PRESTADOR_TOKEN"
+check_http "PATCH status (Em Progresso)" 200
+
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" '{"status":"Revisão"}' "$PRESTADOR_TOKEN"
+check_http "envio sem rodada" 400
+check_val "code CHECKLIST_RESPONSES_MISSING" "CHECKLIST_RESPONSES_MISSING" "$(jget code)"
+check_val "missing lista os dois itens" "2" "$(jlen missing)"
+api GET "/api/v2/tasks/$CHK_TASK_ID" "" "$PRESTADOR_TOKEN"
+check_val "recusa não muda o status" "Em Progresso" "$(jget task.status)"
+
+# rodada parcial aponta só o item faltante
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" "{\"status\":\"Revisão\",\"checklist\":[{\"item_id\":$CHK_TEXT_ID,\"text\":\"duas demãos\"}]}" "$PRESTADOR_TOKEN"
+check_http "envio parcial" 400
+check_val "missing aponta a foto" "$CHK_PHOTO_ID" "$(jget missing.0)"
+
+# STF-003: texto acima de 4000 caracteres recusa antes de qualquer escrita
+CHK_LONG_TEXT="$(node -e 'process.stdout.write("x".repeat(4001))')"
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" "{\"status\":\"Revisão\",\"checklist\":[{\"item_id\":$CHK_TEXT_ID,\"text\":\"$CHK_LONG_TEXT\"},{\"item_id\":$CHK_PHOTO_ID,\"photo\":{\"filename\":\"ok.png\",\"dataBase64\":\"$TINY_PNG\"}}]}" "$PRESTADOR_TOKEN"
+check_http "texto acima de 4000 caracteres" 400
+check_val "code CHECKLIST_RESPONSE_INVALID" "CHECKLIST_RESPONSE_INVALID" "$(jget code)"
+
+# item fora do modelo vigente → código estável, sem escrita
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" "{\"status\":\"Revisão\",\"checklist\":[{\"item_id\":$CHK_TEXT_ID,\"text\":\"ok\"},{\"item_id\":$CHK_PHOTO_ID,\"photo\":{\"filename\":\"ok.png\",\"dataBase64\":\"$TINY_PNG\"}},{\"item_id\":999999,\"text\":\"x\"}]}" "$PRESTADOR_TOKEN"
+check_http "item fora do modelo" 400
+check_val "code CHECKLIST_ITEM_UNKNOWN" "CHECKLIST_ITEM_UNKNOWN" "$(jget code)"
+
+# rodada completa → 200 e a tarefa entra em Revisão
+api PATCH "/api/v2/tasks/$CHK_TASK_ID/status" "{\"status\":\"Revisão\",\"checklist\":[{\"item_id\":$CHK_TEXT_ID,\"text\":\"duas demãos\"},{\"item_id\":$CHK_PHOTO_ID,\"photo\":{\"filename\":\"evidencia.png\",\"dataBase64\":\"$TINY_PNG\"}}]}" "$PRESTADOR_TOKEN"
+check_http "envio com rodada completa" 200
+check_val "tarefa em Revisão" "Revisão" "$(jget task.status)"
+
+# FR-134: leitura da rodada pelo próprio prestador
+api GET "/api/v2/tasks/$CHK_TASK_ID/checklist" "" "$PRESTADOR_TOKEN"
+check_http "GET /tasks/:id/checklist" 200
+check_val "duas respostas gravadas" "2" "$(jlen responses)"
+check_nonempty "rótulo do item respondido" "$(jget responses.0.label)"
+check_val "modelo vigente na leitura" "true" "$(jget checklist.active)"
+
+# FR-131: conclusão com a rodada completa passa (aqui pelo caminho complete)
+api POST "/api/v2/tasks/$CHK_TASK_ID/complete" '{"text":"parede pronta"}' "$PRESTADOR_TOKEN"
+check_http "conclusão com rodada" 200
+check_val "tarefa Concluída" "Concluída" "$(jget task.status)"
+
+# FR-133: contrato sem finalidade segue o fluxo de E003 com payload lixo
+api POST "/api/v2/contracts/$CONTRACT_ID/tasks" "{\"title\":\"E026 sem finalidade\",\"assignee_id\":$PRESTADOR_ID}" "$ADMIN_TOKEN"
+check_http "POST tasks (sem finalidade)" 201
+CHK_NO_PURPOSE_ID="$(jget task.id)"
+for ST in "Em Progresso" "Revisão"; do
+  api PATCH "/api/v2/tasks/$CHK_NO_PURPOSE_ID/status" "{\"status\":\"$ST\",\"checklist\":[{\"item_id\":999999,\"text\":\"x\"}]}" "$PRESTADOR_TOKEN"
+  check_http "fluxo sem finalidade ($ST)" 200
+done
+
+# modelo só com itens opcionais: o envio sem respostas é aceito...
+api PUT "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" '{"items":[{"label":"Observação livre","kind":"text","required":false,"position":0}]}' "$ADMIN_TOKEN"
+check_http "PUT checklist (só opcionais)" 200
+check_val "modelo substituído" "1" "$(jlen checklist.items)"
+CHK_OPT_ID="$(jget checklist.items.0.id)"
+
+api POST "/api/v2/contracts/$CHK_CONTRACT_ID/tasks" "{\"title\":\"E026 sem respostas\",\"assignee_id\":$PRESTADOR_ID}" "$ADMIN_TOKEN"
+check_http "POST tasks (opcional)" 201
+CHK_OPT_TASK_ID="$(jget task.id)"
+for ST in "Em Progresso" "Revisão"; do
+  api PATCH "/api/v2/tasks/$CHK_OPT_TASK_ID/status" "{\"status\":\"$ST\"}" "$PRESTADOR_TOKEN"
+  check_http "PATCH status ($ST, opcionais)" 200
+done
+
+# ...mas a conclusão exige a rodada registrada (FR-131 / AD-003)
+api POST "/api/v2/tasks/$CHK_OPT_TASK_ID/complete" '{"text":"sem rodada"}' "$PRESTADOR_TOKEN"
+check_http "conclusão sem rodada" 400
+check_val "code CHECKLIST_ROUND_REQUIRED" "CHECKLIST_ROUND_REQUIRED" "$(jget code)"
+api GET "/api/v2/tasks/$CHK_OPT_TASK_ID" "" "$PRESTADOR_TOKEN"
+check_val "recusa mantém Revisão" "Revisão" "$(jget task.status)"
+
+# rejeição limpa o carimbo e o reenvio grava a rodada nova (FR-135)
+api POST "/api/v2/tasks/$CHK_OPT_TASK_ID/reject" '{"motivo":"falta a observação"}' "$USER_TOKEN"
+check_http "rejeição (gestor)" 200
+api PATCH "/api/v2/tasks/$CHK_OPT_TASK_ID/status" "{\"status\":\"Revisão\",\"checklist\":[{\"item_id\":$CHK_OPT_ID,\"text\":\"sem detalhes\"}]}" "$PRESTADOR_TOKEN"
+check_http "reenvio com a rodada" 200
+api POST "/api/v2/tasks/$CHK_OPT_TASK_ID/complete" '{"text":"concluída na segunda rodada"}' "$PRESTADOR_TOKEN"
+check_http "conclusão após reenvio" 200
+check_val "tarefa Concluída (2º round)" "Concluída" "$(jget task.status)"
+
+# isolamento por domínio: o domínio 2 não enxerga o modelo do domínio 1
+api GET "/api/v2/purposes/$CHK_PURPOSE_ID/checklist" "" "$ADMIN2_TOKEN"
+check_http "GET checklist (domínio 2)" 200
+check_val "domínio 2 sem modelo" "null" "$(jget checklist)"
 
 # --- summary ----------------------------------------------------------------
 echo ""

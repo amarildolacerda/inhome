@@ -102,6 +102,8 @@ Future<_FakeApi> _pump(WidgetTester tester, {required String? role}) async {
 }
 
 Future<void> _expandDocuments(WidgetTester tester) async {
+  await tester.tap(find.text('Contrato'));
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('documents-section')));
   await tester.tap(find.byKey(const ValueKey('documents-section')));
   await tester.pumpAndSettle();
@@ -110,11 +112,15 @@ Future<void> _expandDocuments(WidgetTester tester) async {
 void main() {
   testWidgets('FR-067: admin vê a seção documental', (tester) async {
     await _pump(tester, role: 'admin');
+    await tester.tap(find.text('Contrato'));
+    await tester.pumpAndSettle();
     expect(find.text('Documentos do contrato'), findsOneWidget);
   });
 
   testWidgets('FR-067: prestador não vê a seção documental', (tester) async {
     await _pump(tester, role: 'prestador');
+    await tester.tap(find.text('Contrato'));
+    await tester.pumpAndSettle();
     expect(find.text('Documentos do contrato'), findsNothing);
   });
 

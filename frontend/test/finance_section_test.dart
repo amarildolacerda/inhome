@@ -46,7 +46,8 @@ class _FakeApi extends ApiService {
   }
 
   @override
-  Future<List<int>> downloadFile(String endpoint) async => [0x25, 0x50, 0x44, 0x46];
+  Future<List<int>> downloadFile(String endpoint) async =>
+      [0x25, 0x50, 0x44, 0x46];
 }
 
 Map<String, dynamic> _contractPayload() => {
@@ -106,10 +107,16 @@ Future<void> _pump(WidgetTester tester, _FakeApi api) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openFinanceTab(WidgetTester tester) async {
+  await tester.tap(find.text('Financeiro'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('admin vê resumo e parcela financeiras', (tester) async {
     final api = _FakeApi(roleValue: 'admin', finance: _finance());
     await _pump(tester, api);
+    await _openFinanceTab(tester);
 
     expect(find.text('Financeiro'), findsOneWidget);
     expect(find.text('R\$ 2.000,00'), findsOneWidget);
@@ -124,9 +131,11 @@ void main() {
     expect(api.gets, isNot(contains('/contracts/7/finance')));
   });
 
-  testWidgets('nova parcela envia centavos inteiros ao backend', (tester) async {
+  testWidgets('nova parcela envia centavos inteiros ao backend',
+      (tester) async {
     final api = _FakeApi(roleValue: 'gestor', finance: _finance());
     await _pump(tester, api);
+    await _openFinanceTab(tester);
 
     await tester.tap(find.text('Nova parcela'));
     await tester.pumpAndSettle();
@@ -146,8 +155,10 @@ void main() {
   });
 
   testWidgets('pagamento acima do saldo é recusado sem POST', (tester) async {
-    final api = _FakeApi(roleValue: 'admin', finance: _finance(balance: 150000));
+    final api =
+        _FakeApi(roleValue: 'admin', finance: _finance(balance: 150000));
     await _pump(tester, api);
+    await _openFinanceTab(tester);
 
     await tester.tap(find.byTooltip('Registrar pagamento'));
     await tester.pumpAndSettle();
@@ -163,9 +174,12 @@ void main() {
     );
   });
 
-  testWidgets('pagamento parcial envia valor e data; comprovante é opcional', (tester) async {
-    final api = _FakeApi(roleValue: 'admin', finance: _finance(balance: 150000));
+  testWidgets('pagamento parcial envia valor e data; comprovante é opcional',
+      (tester) async {
+    final api =
+        _FakeApi(roleValue: 'admin', finance: _finance(balance: 150000));
     await _pump(tester, api);
+    await _openFinanceTab(tester);
 
     await tester.tap(find.byTooltip('Registrar pagamento'));
     await tester.pumpAndSettle();
@@ -186,6 +200,7 @@ void main() {
   testWidgets('exporta CSV e PDF pela fachada autenticada', (tester) async {
     final api = _FakeApi(roleValue: 'admin', finance: _finance());
     await _pump(tester, api);
+    await _openFinanceTab(tester);
 
     await tester.tap(find.byTooltip('Exportar CSV'));
     await tester.pumpAndSettle();

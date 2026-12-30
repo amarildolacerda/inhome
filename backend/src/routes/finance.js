@@ -96,6 +96,17 @@ function validatePayment(body = {}) {
   return { amountCents: body.amount_cents, paidAt, receipt };
 }
 
+function validateSettlement(body = {}) {
+  if (!Number.isInteger(body.amount_cents) || body.amount_cents <= 0) {
+    throw httpError(400, 'amount_cents must be a positive integer', 'SETTLEMENT_AMOUNT_INVALID');
+  }
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (!reason || reason.length > 200) {
+    throw httpError(400, 'reason must be 1-200 characters', 'SETTLEMENT_REASON_INVALID');
+  }
+  return { amountCents: body.amount_cents, reason };
+}
+
 function paymentView(db, paymentId) {
   const row = db.get(
     `SELECT p.id, p.installment_id, p.contract_id, p.amount_cents, p.paid_at,
@@ -171,6 +182,103 @@ function createInstallment(req, res) {
   }
 }
 
+function updateInstallment(req, res) {
+  try {
+    const db = getDomainDb(req.user.domainId);
+    const contract = assertFinanceAccess(db, req.user, req.params.id);
+    const installment = assertInstallmentScope(db, contract.id, req.params.iid);
+    const input = validateInstallment(req.body || {});
+    db.transaction((tx) => {
+      const payments = tx.get(
+        'SELECT COUNT(*) AS c FROM contract_payments WHERE installment_id = ?',
+        [installment.id]
+      ).c;
+      if (payments > 0) {
+        throw httpError(400, 'installment has payments', 'INSTALLMENT_IMMUTABLE');
+      }
+      const settled = Number(
+        tx.get(
+          'SELECT COALESCE(SUM(amount_cents), 0) AS c FROM contract_installment_settlements WHERE installment_id = ?',
+          [installment.id]
+        ).c
+      );
+      if (input.amountCents < settled) {
+        throw httpError(400, 'amount_cents cannot be below settled amount', 'INSTALLMENT_AMOUNT_INVALID');
+      }
+      tx.run(
+        'UPDATE contract_installments SET description = ?, amount_cents = ?, due_date = ? WHERE id = ?',
+        [input.description, input.amountCents, input.dueDate, installment.id]
+      );
+    });
+    const finance = getContractFinance(db, contract.id);
+    const updated = finance.installments.find((item) => item.id === installment.id);
+    res.json({ installment: updated });
+  } catch (error) {
+    fail(res, error);
+  }
+}
+
+function settleInstallment(req, res) {
+  try {
+    const db = getDomainDb(req.user.domainId);
+    const contract = assertFinanceAccess(db, req.user, req.params.id);
+    const installment = assertInstallmentScope(db, contract.id, req.params.iid);
+    const input = validateSettlement(req.body || {});
+    let settlementId;
+    db.transaction((tx) => {
+      const current = tx.get(
+        'SELECT amount_cents FROM contract_installments WHERE id = ?',
+        [installment.id]
+      );
+      const paid = Number(
+        tx.get(
+          'SELECT COALESCE(SUM(amount_cents), 0) AS c FROM contract_payments WHERE installment_id = ?',
+          [installment.id]
+        ).c
+      );
+      const settled = Number(
+        tx.get(
+          'SELECT COALESCE(SUM(amount_cents), 0) AS c FROM contract_installment_settlements WHERE installment_id = ?',
+          [installment.id]
+        ).c
+      );
+      const balance = Number(current.amount_cents) - paid - settled;
+      if (input.amountCents > balance) {
+        throw httpError(400, 'amount exceeds remaining balance', 'SETTLEMENT_EXCEEDS_BALANCE');
+      }
+      tx.run(
+        `INSERT INTO contract_installment_settlements
+         (installment_id, contract_id, amount_cents, reason, created_by)
+         VALUES (?, ?, ?, ?, ?)`,
+        [installment.id, contract.id, input.amountCents, input.reason, req.user.id]
+      );
+      settlementId = Number(
+        tx.get("SELECT seq AS id FROM sqlite_sequence WHERE name = 'contract_installment_settlements'").id
+      );
+    });
+    const finance = getContractFinance(db, contract.id);
+    const updated = finance.installments.find((item) => item.id === installment.id);
+    const settlementRow = db.get(
+      'SELECT * FROM contract_installment_settlements WHERE id = ?',
+      [settlementId]
+    );
+    res.json({
+      installment: updated,
+      settlement: {
+        id: settlementRow.id,
+        installment_id: settlementRow.installment_id,
+        contract_id: settlementRow.contract_id,
+        amount_cents: Number(settlementRow.amount_cents),
+        reason: settlementRow.reason,
+        created_by: settlementRow.created_by,
+        created_at: settlementRow.created_at,
+      },
+    });
+  } catch (error) {
+    fail(res, error);
+  }
+}
+
 function deleteInstallment(req, res) {
   try {
     const db = getDomainDb(req.user.domainId);
@@ -183,7 +291,14 @@ function deleteInstallment(req, res) {
     if (payments > 0) {
       throw httpError(400, 'installment has payments', 'INSTALLMENT_HAS_PAYMENT');
     }
-    db.run('DELETE FROM contract_installments WHERE id = ?', [installment.id]);
+    db.transaction((tx) => {
+      tx.run(
+        "DELETE FROM extracted_alerts WHERE source_kind = 'installment_overdue' AND source_id = ?",
+        [String(installment.id)]
+      );
+      tx.run('DELETE FROM contract_installment_settlements WHERE installment_id = ?', [installment.id]);
+      tx.run('DELETE FROM contract_installments WHERE id = ?', [installment.id]);
+    });
     res.status(204).end();
   } catch (error) {
     fail(res, error);
@@ -213,7 +328,13 @@ function postPayment(req, res) {
           [installment.id]
         ).c
       );
-      const balance = Number(current.amount_cents) - paid;
+      const settled = Number(
+        tx.get(
+          'SELECT COALESCE(SUM(amount_cents), 0) AS c FROM contract_installment_settlements WHERE installment_id = ?',
+          [installment.id]
+        ).c
+      );
+      const balance = Number(current.amount_cents) - paid - settled;
       if (input.amountCents > balance) {
         throw httpError(
           400,
@@ -277,6 +398,8 @@ router.use(scopeDomain());
 router.get('/:id/finance', requireRole(...ROLES), getFinance);
 router.get('/:id/finance/installments', requireRole(...ROLES), listInstallments);
 router.post('/:id/finance/installments', requireRole(...ROLES), createInstallment);
+router.patch('/:id/finance/installments/:iid', requireRole(...ROLES), updateInstallment);
+router.post('/:id/finance/installments/:iid/settle', requireRole(...ROLES), settleInstallment);
 router.delete('/:id/finance/installments/:iid', requireRole(...ROLES), deleteInstallment);
 router.post('/:id/finance/installments/:iid/payments', requireRole(...ROLES), postPayment);
 router.get('/:id/finance/export.csv', requireRole(...ROLES), (req, res) => exportFinance(req, res, 'csv'));
@@ -286,10 +409,13 @@ Object.assign(router, {
   assertFinanceAccess,
   assertInstallmentScope,
   validateInstallment,
+  validateSettlement,
   validatePayment,
   getFinance,
   listInstallments,
   createInstallment,
+  updateInstallment,
+  settleInstallment,
   deleteInstallment,
   postPayment,
   exportFinance,

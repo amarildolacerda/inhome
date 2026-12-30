@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/task.dart';
 import '../services/api_service.dart';
 import '../utils/picked_file.dart';
+import 'task_checklist_section.dart';
 
 /// [FR-030..FR-037] Detalhe da tarefa em bottom sheet (00014): dados da
 /// tarefa, histórico e anexos com categoria, autor e data (GET /tasks/:id e
@@ -370,6 +371,9 @@ class _TaskDetailSheetState extends State<TaskDetailSheet> {
           ],
           if (_canDecide) _buildDecisionSection(),
           if (_canMaintain) _buildMaintenanceSection(),
+          // 00028 E026 (FR-134): respostas do checklist, quando houver —
+          // seção própria em arquivo novo (AD-005, sheet já acima do limite).
+          TaskChecklistSection(taskId: widget.taskId, api: widget.api),
           _buildAttachmentsSection(),
           _buildHistorySection(),
         ],

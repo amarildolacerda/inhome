@@ -131,6 +131,12 @@ Future<void> _pumpScreen(WidgetTester tester, _FakeApi api) async {
     ),
   ));
   await tester.pumpAndSettle();
+  await _openContractTab(tester);
+}
+
+Future<void> _openContractTab(WidgetTester tester) async {
+  await tester.tap(find.text('Contrato'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -143,7 +149,6 @@ void main() {
     );
 
     await _pumpScreen(tester, api);
-
     expect(find.text('Prestadores'), findsOneWidget);
     expect(find.text('Paula Prestadora'), findsOneWidget);
     expect(find.text('paula@exemplo.com'), findsOneWidget);
@@ -169,7 +174,6 @@ void main() {
     );
 
     await _pumpScreen(tester, api);
-
     expect(find.text('Prestadores'), findsOneWidget);
     expect(find.text('Vincular prestador'), findsOneWidget);
   });
@@ -182,7 +186,6 @@ void main() {
     );
 
     await _pumpScreen(tester, api);
-
     expect(find.text('Prestadores'), findsNothing);
     expect(find.text('Vincular prestador'), findsNothing);
     expect(find.text('Desvincular'), findsNothing);
@@ -250,7 +253,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.deletes, equals(['/contracts/7/providers/21']));
-    expect(find.text('3 tarefas em aberto impedem desvincular'), findsOneWidget);
+    expect(
+        find.text('3 tarefas em aberto impedem desvincular'), findsOneWidget);
     expect(find.text('Paula Prestadora'), findsOneWidget,
         reason: 'vínculo permanece quando o backend bloqueia');
   });

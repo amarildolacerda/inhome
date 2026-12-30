@@ -15,15 +15,15 @@ de nov/2026.
 |------|------|--------|
 | R0 | Chat por contrato | Entregue — E016, QC PASS 2026-11-21 |
 | R1 | Alertas de vigência + painel "vence primeiro" | Entregue — E004, E005, E010 |
-| R2 | Central documental do contrato | Parcial — E019 entregue; trilha de alterações pendente |
+| R2 | Central documental do contrato | Entregue — E019, E027 (QC PASS 2026-12-29) |
 | R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
 | R4 | Acompanhamento de prestadores | Pendente |
 | R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
-| R6 | Mobile do prestador | Pendente — depende de `PDD-008` |
+| R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC PASS 2026-12-05 |
 | R7 | Dossiê documental do prestador | Entregue — E021 |
-| R8 | Régua de notificação (frequência e canal) | Reaberta no plano — E023 |
+| R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
 | R9 | Desempenho do prestador (nota e ocorrências) | Entregue — E024 |
-| R10 | Checklist por tarefa | Pendente — novo, fecha lacuna da avaliação V3 |
+| R10 | Checklist por tarefa | Entregue — E026, Wave 17 (QC PASS 2026-12-05) |
 | R11 | Itens P3 (versão, SLA, link de relatório, busca nos PDFs) | Pendente — novo da pesquisa nov/2026 |
 | R12 | Agenda de manutenção preventiva recorrente | Entregue — E022 |
 
@@ -57,14 +57,17 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
 30/15) e E010 (e-mail opt-in), com aviso in-app por socket. O status
 `atrasado` deixou de ser a única forma de descobrir o problema.
 
-## R2 — Central documental do contrato — Parcial
+## R2 — Central documental do contrato — Entregue
 
 - Biblioteca por contrato com os anexos já existentes (chat, tarefa, pagamento)
   com filtro e conferência: entregue como E019, feature
   `specs/00021-gestao-documental-contrato`, QC PASS em 2026-11-23.
 - Ocorrências/comunicações: cobertas em essência pelo chat (E016).
-- Trilha de alterações do contrato (quem mudou status/data, quando): segue
-  pendente; a auditoria de acesso (E010/E011) não cobre mudança de cadastro.
+- Trilha de alterações do contrato (quem mudou status/data, quando):
+  entregue como E027, feature `specs/00029-trilha-de-alteracoes-do-contrato`,
+  QC PASS em 2026-12-29 — gravação por campo na transação das rotas e
+  consulta newest-first com filtros para admin/gestor; a auditoria de acesso
+  (E010/E011) segue fora do escopo, apenas recebe o evento de leitura.
 
 ## R3 — Onboarding de baixa fricção — Entregue
 
@@ -90,8 +93,10 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   mantido fora na revisão de `PDD-008` (2026-11-25); nenhum achado novo mudou
   o custo/benefício.
 
-## R6 — App próprio do prestador (mobile) — Registrada (Wave 16)
+## R6 — App próprio do prestador (mobile) — Entregue (Wave 16)
 
+- Entregue como PWA instalável + Web Push VAPID próprio (spec `00027`,
+  implementado em 2026-11-26; QC aguardando atestado manual de SC-021/SC-026).
 - Revisada em `PDD-008` em 2026-11-25: vira a épica P2 E025 (Wave 16),
   substituindo a ideia de WhatsApp como canal.
 - App que faz login e acessa os serviços web (Android é prioridade).
@@ -113,15 +118,20 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   contratante. Esforço: M/L. Depende de decisão de escopo: o que é
   obrigatório por tipo de serviço.
 
-## R8 — Régua de notificação (frequência e canal) — Reaberta no plano
+## R8 — Régua de notificação (frequência e canal) — Entregue (Wave 14)
 
-- As janelas 90/60/30/15 já são configuráveis (E004); falta régua no estilo
-  cobrança: quantas vezes, em que momentos e por qual canal cada aviso sai,
-  por domínio ou tipo de evento.
-- Wave 14 reaberta no plano em 2026-11-25 (E023, spec
-  `00025-regua-de-notificacao-configuravel`); implementação e QC preservados.
-  O escopo preserva as janelas de E004 e os canais in-app e e-mail opt-in de
-  E010; WhatsApp continua fora e depende da revisão de `PDD-008`.
+- Entregue como Wave 14 (E023, spec `00025-regua-de-notificacao-configuravel`,
+  QC PASS em 2026-11-26): régua por domínio e tipo de evento com até cinco
+  lembretes, intervalo em dias e janelas derivadas de E004; dedup por
+  `(alerta, etapa, canal)`; canais in-app e e-mail opt-in de E010, com o
+  canal `push` acrescentado por E025. Reaberta no plano em 2026-11-25 e
+  fechada em 2026-12-01 como entregue.
+- Gap do R8 registrado como item futuro, fora do MVP entregue: canal
+  configurável por etapa (hoje os canais são fixos: in-app sempre, e-mail
+  por opt-in, push por inscrição), tipos de evento além de `vigência`
+  (renovação, entrega, assinatura — produtores de alerta já existem em
+  `financeAlerts`, `providerDocumentAlerts` e `maintenanceSchedules`) e
+  régua por perfil com horário/dias úteis (padrão Conta Azul).
 - Evidência: Conta Azul, Woovi, ForSign, Nu Empresas (out–nov/2026).
 - Benefício: elimina "lembrete único" como limite do motor atual. Esforço: M.
 
@@ -136,7 +146,7 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   Esforço: M. Estende R4.
 - Wave 15 concluída em 2026-11-25 como E024: nota derivada de E002/E003/E012/E017, sem tabela de avaliação manual. Leitura para admin e gestor; prestador não acessa a nota nesta épica.
 
-## R10 — Checklist por tarefa — Pendente (novo, nov/2026)
+## R10 — Checklist por tarefa — Registrada (Wave 17)
 
 - Formulário por tipo de serviço com itens obrigatórios e evidência por
   resposta (foto, assinatura, observação), preenchido na conclusão.
@@ -144,6 +154,9 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   (`specs/avaliacao-valor-v3.md`).
 - Evidência: SafetyCulture, Geosite (15 tipos de campo), Checkmob; Capterra
   2026: compliance tracking entre os recursos mais valorizados.
+- Registrada em 2026-12-04 como E026 (Wave 17), feature
+  `specs/00028-checklist-por-tarefa`; clarify do mesmo dia: modelo por
+  finalidade, sem assinatura no MVP e obrigatórios bloqueando conclusão.
 - Benefício: padroniza a prova de execução além da foto final. Esforço: M.
 
 ## R11 — Itens P3 — Pendente (novo, nov/2026)

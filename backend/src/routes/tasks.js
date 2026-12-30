@@ -13,6 +13,9 @@ const { code, label } = require('../config/enums');
 const { assertProviderCompliant } = require('../services/providerCompliance');
 // 00027 E025: push de atribuição/reatribuição (FR-120/FR-124).
 const { notifyAssignment } = require('../services/push');
+// 00028 E026: rodada de checklist no envio para Revisão e verificação nos
+// caminhos de conclusão (FR-131/FR-132) — helper em routes/checklist.js.
+const { writeResponses, assertChecklistRound } = require('./checklist');
 
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -293,6 +296,10 @@ async function updateTaskStatus(req, res) {
     }
 
     if (next === 'Concluída') {
+      // 00028 E026 (FR-131): qualquer caminho de conclusão confere a rodada;
+      // a isenção do STF-001 mora em assertChecklistRound. Falha aqui ocorre
+      // antes de qualquer escrita.
+      assertChecklistRound(db, task);
       markCompleted(db, task, req.user, text);
       emitDomainEvent('task:updated', req.user.domainId, {
         taskId: task.id,
@@ -305,11 +312,35 @@ async function updateTaskStatus(req, res) {
         subject: `Tarefa concluida: ${task.title}`,
         text: `Evento: completion\nTarefa: ${task.title}\nTexto: ${String(text).trim()}`,
       });
+    } else if (next === 'Revisão') {
+      // 00028 E026 (FR-131/FR-132, AD-002): validação + gravação da rodada e
+      // a transição na mesma transação — recusa não muda status nem grava
+      // nada; o carimbo marca a entrada nominal (isenção do STF-001).
+      db.transaction((tx) => {
+        writeResponses(tx, task, req.user, (req.body || {}).checklist);
+        // %f: milissegundo — a isenção do STF-001 compara com activated_at
+        // no mesmo formato (strict < no assertChecklistRound).
+        tx.run(
+          `UPDATE tasks SET status = ?,
+           review_entered_at = strftime('%Y-%m-%d %H:%M:%f', 'now'),
+           updated_at = datetime('now') WHERE id = ?`,
+          [code('tasks.status', next), task.id]
+        );
+      });
+      Task.addHistory(db, task.id, 'status', req.user.id, `${task.status} → ${next}`);
+      emitDomainEvent('task:updated', req.user.domainId, {
+        taskId: task.id,
+        contractId: task.contract_id,
+        action: 'status',
+        status: next,
+      });
     } else {
-      db.run('UPDATE tasks SET status = ?, updated_at = datetime(\'now\') WHERE id = ?', [
-        code('tasks.status', next),
-        task.id,
-      ]);
+      // Sair de Revisão limpa o carimbo (00028 E026, HINT-004).
+      const leaveReview = task.status === 'Revisão' ? ', review_entered_at = NULL' : '';
+      db.run(
+        `UPDATE tasks SET status = ?${leaveReview}, updated_at = datetime('now') WHERE id = ?`,
+        [code('tasks.status', next), task.id]
+      );
       Task.addHistory(db, task.id, 'status', req.user.id, `${task.status} → ${next}`);
       emitDomainEvent('task:updated', req.user.domainId, {
         taskId: task.id,
@@ -348,6 +379,9 @@ async function completeTask(req, res) {
         code: 'TASK_CONCLUSION_STATUS_REQUIRED',
       });
     }
+    // 00028 E026 (FR-131): complete é caminho de conclusão — confere a
+    // rodada antes de qualquer escrita (isenção do STF-001 no helper).
+    assertChecklistRound(db, row);
 
     const body = req.body || {};
     // FR-002/FR-003: validação fail-fast antes de qualquer escrita — a recusa
@@ -403,6 +437,9 @@ function approveTask(req, res) {
         code: 'TASK_DECISION_STATUS_REQUIRED',
       });
     }
+    // 00028 E026 (FR-131): approve fecha como Concluída — confere a rodada
+    // antes do UPDATE (isenção do STF-001 no helper).
+    assertChecklistRound(db, task);
     db.run('UPDATE tasks SET status = ?, updated_at = datetime(\'now\') WHERE id = ?', [
       code('tasks.status', 'Concluída'),
       task.id,
@@ -438,10 +475,12 @@ function rejectTask(req, res) {
     if (!motivo || !String(motivo).trim()) {
       return res.status(400).json({ error: 'motivo is required', code: 'TASK_REJECT_REASON_REQUIRED' });
     }
-    db.run('UPDATE tasks SET status = ?, updated_at = datetime(\'now\') WHERE id = ?', [
-      code('tasks.status', 'Em Progresso'),
-      task.id,
-    ]);
+    // 00028 E026: sair de Revisão (rejeição) limpa o carimbo de entrada.
+    db.run(
+      `UPDATE tasks SET status = ?, review_entered_at = NULL,
+       updated_at = datetime('now') WHERE id = ?`,
+      [code('tasks.status', 'Em Progresso'), task.id]
+    );
     Task.addHistory(db, task.id, 'reject', req.user.id, String(motivo).trim());
     emitDomainEvent('task:updated', req.user.domainId, {
       taskId: task.id,
@@ -478,17 +517,21 @@ function maintainTaskStatus(req, res) {
     }
     const sameState = next === task.status;
     if (!sameState) {
+      // 00028 E026: manutenção não exige rodada (HINT-004) e qualquer mudança
+      // de estado limpa o carimbo — a entrada nominal é só do fluxo sequencial.
       if (task.status === 'Concluída') {
         db.run(
           `UPDATE tasks SET status = ?, completed_text = NULL, completed_at = NULL,
-           completed_by = NULL, updated_at = datetime('now') WHERE id = ?`,
+           completed_by = NULL, review_entered_at = NULL,
+           updated_at = datetime('now') WHERE id = ?`,
           [code('tasks.status', next), task.id]
         );
       } else {
-        db.run('UPDATE tasks SET status = ?, updated_at = datetime(\'now\') WHERE id = ?', [
-          code('tasks.status', next),
-          task.id,
-        ]);
+        db.run(
+          `UPDATE tasks SET status = ?, review_entered_at = NULL,
+           updated_at = datetime('now') WHERE id = ?`,
+          [code('tasks.status', next), task.id]
+        );
       }
     }
     // Same state logs just `state: motivo` (FR-034 keeps author/date; the
@@ -531,7 +574,7 @@ async function reopenTask(req, res) {
     }
     db.run(
       `UPDATE tasks SET status = ?, completed_text = NULL, completed_at = NULL,
-       completed_by = NULL, updated_at = datetime('now') WHERE id = ?`,
+       completed_by = NULL, review_entered_at = NULL, updated_at = datetime('now') WHERE id = ?`,
       [code('tasks.status', 'Em Progresso'), row.id]
     );
     Task.addHistory(db, row.id, 'reopen', req.user.id, String(motivo).trim());

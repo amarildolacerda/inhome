@@ -446,6 +446,27 @@ class ApiService {
     return post('/contracts/$contractId/documents/$attachmentId/review');
   }
 
+  // ---- Trilha de alterações do contrato (E027) --------------------------
+
+  /// [FR-140/FR-142]: entradas da trilha newest-first, com filtros de campo
+  /// e autor (AND) e cursor keyset para a próxima página.
+  Future<Map<String, dynamic>> getContractTrail(
+    int contractId, {
+    String? field,
+    int? author,
+    String? cursor,
+    int? limit,
+  }) {
+    final query = <String, String>{};
+    if (field != null && field.isNotEmpty) query['field'] = field;
+    if (author != null) query['author'] = '$author';
+    if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    if (limit != null) query['limit'] = '$limit';
+    final uri = Uri.parse('/contracts/$contractId/trail')
+        .replace(queryParameters: query.isEmpty ? null : query);
+    return get(uri.toString());
+  }
+
   // ---- Previsibilidade financeira por contrato (E018) --------------------
 
   /// [FR-064]: resumo e parcelas do contrato (somente admin/gestor).
@@ -476,6 +497,39 @@ class ApiService {
   /// [FR-064]: exclui parcela sem pagamento (204).
   Future<void> deleteInstallment(int contractId, int installmentId) async {
     await delete('/contracts/$contractId/finance/installments/$installmentId');
+  }
+
+  /// [FR-143]: edita parcela sem pagamentos.
+  Future<Map<String, dynamic>> updateInstallment(
+    int contractId,
+    int installmentId, {
+    required String description,
+    required int amountCents,
+    required String dueDate,
+  }) async {
+    final result = await patch(
+      '/contracts/$contractId/finance/installments/$installmentId',
+      body: {
+        'description': description,
+        'amount_cents': amountCents,
+        'due_date': dueDate,
+      },
+    );
+    return _asMap(result['installment']);
+  }
+
+  /// [FR-146]: registra abatimento parcial ou total.
+  Future<Map<String, dynamic>> settleInstallment(
+    int contractId,
+    int installmentId, {
+    required int amountCents,
+    required String reason,
+  }) async {
+    final result = await post(
+      '/contracts/$contractId/finance/installments/$installmentId/settle',
+      body: {'amount_cents': amountCents, 'reason': reason},
+    );
+    return _asMap(result);
   }
 
   /// [FR-065]: registra pagamento parcial/total, com comprovante opcional.
