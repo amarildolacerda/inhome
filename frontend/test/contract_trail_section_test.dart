@@ -103,7 +103,8 @@ Contract _contract() => const Contract(
       dbStatus: 'vigente',
     );
 
-Future<_FakeTrailApi> _pump(WidgetTester tester, {required String? role}) async {
+Future<_FakeTrailApi> _pump(WidgetTester tester,
+    {required String? role}) async {
   tester.view.physicalSize = const Size(1200, 2000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -120,6 +121,8 @@ Future<_FakeTrailApi> _pump(WidgetTester tester, {required String? role}) async 
 }
 
 Future<void> _expandTrail(WidgetTester tester) async {
+  await tester.tap(find.text('Contrato'));
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('trail-section')));
   await tester.tap(find.byKey(const ValueKey('trail-section')));
   await tester.pumpAndSettle();
@@ -131,12 +134,12 @@ Finder _trailDropdowns(WidgetTester tester) => find.descendant(
     );
 
 void main() {
-  testWidgets('FR-140: admin vê a timeline newest-first com rótulo e anterior → novo',
+  testWidgets(
+      'FR-140: admin vê a timeline newest-first com rótulo e anterior → novo',
       (tester) async {
     await _pump(tester, role: 'admin');
-    expect(find.text('Alterações'), findsOneWidget);
-
     await _expandTrail(tester);
+    expect(find.text('Alterações'), findsOneWidget);
     expect(find.text('2 alteração(ões)'), findsOneWidget);
     expect(find.text('Previsão: 2026-12-31 → 2027-03-31'), findsOneWidget);
     expect(find.text('Nome: Contrato A → Contrato B'), findsOneWidget);
@@ -144,7 +147,8 @@ void main() {
     expect(find.text('Eva · 02/12/2026 10:00'), findsOneWidget);
 
     // Mais recente primeiro: Previsão acima de Nome.
-    final newest = tester.getTopLeft(find.text('Previsão: 2026-12-31 → 2027-03-31'));
+    final newest =
+        tester.getTopLeft(find.text('Previsão: 2026-12-31 → 2027-03-31'));
     final older = tester.getTopLeft(find.text('Nome: Contrato A → Contrato B'));
     expect(newest.dy, lessThan(older.dy));
   });

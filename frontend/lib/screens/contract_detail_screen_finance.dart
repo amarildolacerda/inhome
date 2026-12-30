@@ -15,7 +15,7 @@ String _brlCents(num cents) {
         RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
         (m) => '${m[1]}.',
       );
-  return '$sign''R\$ $grupo,$centavos';
+  return '$sign' 'R\$ $grupo,$centavos';
 }
 
 String _brDateFromIso(String iso) {
@@ -75,7 +75,9 @@ class _FinanceSectionState extends State<_FinanceSection> {
     final finance = _finance;
     if (finance == null) return const <String, dynamic>{};
     final value = finance['summary'];
-    return value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+    return value is Map
+        ? Map<String, dynamic>.from(value)
+        : <String, dynamic>{};
   }
 
   List<Map<String, dynamic>> get _installments {
@@ -89,8 +91,7 @@ class _FinanceSectionState extends State<_FinanceSection> {
         .toList();
   }
 
-  num _cents(Map<String, dynamic> row, String key) =>
-      (row[key] as num?) ?? 0;
+  num _cents(Map<String, dynamic> row, String key) => (row[key] as num?) ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +109,6 @@ class _FinanceSectionState extends State<_FinanceSection> {
                 Icon(Icons.account_balance_wallet_outlined,
                     size: 20, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
-                Text('Financeiro', style: theme.textTheme.titleMedium),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Atualizar financeiro',
@@ -145,9 +145,11 @@ class _FinanceSectionState extends State<_FinanceSection> {
                 spacing: 16,
                 runSpacing: 4,
                 children: [
-                  _metric('Previsto', _brlCents(_cents(summary, 'planned_cents'))),
+                  _metric(
+                      'Previsto', _brlCents(_cents(summary, 'planned_cents'))),
                   _metric('Pago', _brlCents(_cents(summary, 'paid_cents'))),
-                  _metric('Abatido', _brlCents(_cents(summary, 'settled_cents'))),
+                  _metric(
+                      'Abatido', _brlCents(_cents(summary, 'settled_cents'))),
                   _metric('Saldo', _brlCents(_cents(summary, 'balance_cents'))),
                   _metric('Atrasadas', '${_cents(summary, 'overdue_count')}'),
                 ],
@@ -201,7 +203,8 @@ class _FinanceSectionState extends State<_FinanceSection> {
     final paymentCount = payments is List ? payments.length : 0;
     return Semantics(
       container: true,
-      label: 'Parcela ${item['description']}, vencimento $due, saldo ${_brlCents(balance)}',
+      label:
+          'Parcela ${item['description']}, vencimento $due, saldo ${_brlCents(balance)}',
       child: ListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,

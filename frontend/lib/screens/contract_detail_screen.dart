@@ -336,149 +336,152 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
   Widget build(BuildContext context) {
     final contract = _contract;
     final canManageProviders = _role == 'admin' || _role == 'gestor';
-    return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 00021 (E019): bloco superior rolável. Com a seção documental
-          // expandida, o conteúdo fixo pode exceder viewports baixos; o
-          // ScrollView absorve o excedente sem empurrar a lista de tarefas.
-          Flexible(
-            fit: FlexFit.loose,
-            child: SingleChildScrollView(
+    final tabs = <Tab>[
+      const Tab(text: 'Atividades'),
+      if (canManageProviders) const Tab(text: 'Financeiro'),
+      const Tab(text: 'Contrato'),
+    ];
+    final pages = <Widget>[
+      _buildTasksTab(),
+      if (canManageProviders)
+        SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 16),
+          child: _FinanceSection(
+            api: api,
+            contractId: contract.id,
+            onDownload: _downloadFinance,
+          ),
+        ),
+      _buildContractTab(canManageProviders),
+    ];
+
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Início do breadcrumb: 'Contratos / <nome>' + volta.
-                        TextButton.icon(
-                          onPressed: widget.onBack,
-                          icon: const Icon(Icons.arrow_back),
-                          label: const Text('Contratos'),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                contract.name,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            _CompactSchedule(tasks: _tasks),
-                            const SizedBox(width: 8),
-                            Chip(
-                              label: Text(contract.status),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            IconButton(
-                              tooltip: 'Workflow assistido',
-                              icon: const Icon(Icons.auto_awesome),
-                              onPressed:
-                                  _role == null ? null : _showWorkflowSheet,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_brDate(contract.startDate)} — '
-                          '${_brDate(contract.forecastDate)}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                  TextButton.icon(
+                    onPressed: widget.onBack,
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Contratos'),
                   ),
-                  // Vínculo contrato ↔ prestador: admin/gestor linkam/deslinkam;
-                  // prestador não vê a seção (a API recusaria a mutação).
-                  if (canManageProviders)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                      child: _buildProvidersCard(context),
-                    ),
-                  // 00020 (E018/FR-070): seção financeira só para admin/gestor. A
-                  // API repete o guard; aqui a afordância desaparece para prestador.
-                  if (canManageProviders)
-                    _FinanceSection(
-                      api: api,
-                      contractId: contract.id,
-                      onDownload: _downloadFinance,
-                    ),
-                  // 00021 (E019/FR-067): biblioteca documental só para admin/gestor.
-                  if (canManageProviders)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child:
-                          _DocumentsSection(api: api, contractId: contract.id),
-                    ),
-                  // 00024 (E022/FR-102): agenda preventiva — admin/gestor veem
-                  // regras, ocorrências e ações; prestador não recebe a seção.
-                  if (canManageProviders)
-                    MaintenanceScheduleSection(
-                      api: api,
-                      contractId: contract.id,
-                      canManage: canManageProviders,
-                      onChanged: _loadTasks,
-                    ),
-                  // 00029 (E027/FR-140): trilha de alterações — admin/gestor
-                  // leem; a API repetiria o 403 para os demais papéis. Por
-                  // último para não deslocar as seções acima (alvos de teste).
-                  if (canManageProviders)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: _TrailSection(api: api, contractId: contract.id),
-                    ),
-                  const Divider(height: 1),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          contract.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      _CompactSchedule(tasks: _tasks),
+                      const SizedBox(width: 8),
+                      Chip(
+                        label: Text(contract.status),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      IconButton(
+                        tooltip: 'Workflow assistido',
+                        icon: const Icon(Icons.auto_awesome),
+                        onPressed: _role == null ? null : _showWorkflowSheet,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_brDate(contract.startDate)} — '
+                    '${_brDate(contract.forecastDate)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
+            TabBar(
+              isScrollable: true,
+              tabs: tabs,
+            ),
+            Expanded(child: TabBarView(children: pages)),
+          ],
+        ),
+        floatingActionButton: _role == 'prestador'
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: _showCreateDialog,
+                icon: const Icon(Icons.add),
+                label: const Text('Nova Tarefa'),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildTasksTab() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_tasks.isEmpty) {
+      return Center(
+        child: Text(
+          'Nenhuma tarefa',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
+      itemCount: _tasks.length,
+      itemBuilder: (context, index) {
+        final task = _tasks[index];
+        return TaskListTile(
+          task: task,
+          onChanged: _loadTasks,
+          onTap: () => TaskDetailSheet.showFor(
+            context,
+            taskId: task.id,
+            api: api,
+            onChanged: _loadTasks,
           ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _tasks.isEmpty
-                    ? Center(
-                        child: Text(
-                          'Nenhuma tarefa',
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
-                        itemCount: _tasks.length,
-                        itemBuilder: (context, index) {
-                          final task = _tasks[index];
-                          // Toque na linha abre o detalhe (00014): decisão,
-                          // manutenção, anexos com categoria e histórico.
-                          return TaskListTile(
-                            task: task,
-                            onChanged: _loadTasks,
-                            onTap: () => TaskDetailSheet.showFor(
-                              context,
-                              taskId: task.id,
-                              api: api,
-                              onChanged: _loadTasks,
-                            ),
-                          );
-                        },
-                      ),
-          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildContractTab(bool canManageProviders) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (canManageProviders)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              child: _buildProvidersCard(context),
+            ),
+          if (canManageProviders)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _DocumentsSection(api: api, contractId: _contract.id),
+            ),
+          if (canManageProviders)
+            MaintenanceScheduleSection(
+              api: api,
+              contractId: _contract.id,
+              canManage: canManageProviders,
+              onChanged: _loadTasks,
+            ),
+          if (canManageProviders)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _TrailSection(api: api, contractId: _contract.id),
+            ),
         ],
       ),
-      // POST /contracts/:id/tasks é admin/gestor — sem papel, sem FAB.
-      floatingActionButton: _role == 'prestador'
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _showCreateDialog,
-              icon: const Icon(Icons.add),
-              label: const Text('Nova Tarefa'),
-            ),
     );
   }
 }

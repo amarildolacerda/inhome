@@ -98,10 +98,16 @@ Future<void> _pump(WidgetTester tester, _FakeApi api) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openContractTab(WidgetTester tester) async {
+  await tester.tap(find.text('Contrato'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('admin vê regras e ocorrências da agenda', (tester) async {
     final api = _FakeApi(roleValue: 'admin', schedule: _schedule());
     await _pump(tester, api);
+    await _openContractTab(tester);
 
     expect(find.text('Agenda de manutenção'), findsOneWidget);
     expect(find.text('Troca de filtro'), findsWidgets);
@@ -109,9 +115,11 @@ void main() {
     expect(api.gets, contains('/contracts/7/maintenance-schedules'));
   });
 
-  testWidgets('prestador não vê a seção nem dispara a consulta', (tester) async {
+  testWidgets('prestador não vê a seção nem dispara a consulta',
+      (tester) async {
     final api = _FakeApi(roleValue: 'prestador', schedule: _schedule());
     await _pump(tester, api);
+    await _openContractTab(tester);
 
     expect(find.text('Agenda de manutenção'), findsNothing);
     expect(api.gets, isNot(contains('/contracts/7/maintenance-schedules')));
@@ -120,6 +128,7 @@ void main() {
   testWidgets('nova regra envia payload validado ao backend', (tester) async {
     final api = _FakeApi(roleValue: 'gestor', schedule: _schedule());
     await _pump(tester, api);
+    await _openContractTab(tester);
 
     await tester.tap(find.text('Nova regra'));
     await tester.pumpAndSettle();
