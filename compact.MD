@@ -471,5 +471,6 @@
 ### Estado
 
 - Branch: `dev`.
+- Push concluído: `20bc4f9` → `origin/dev`.
 - `TODO.md`, `TECHNICAL.md` e `README.md` atualizados para E028.
 - `.completed`/`.qc-passed` não gerados nesta sessão; executar QC formal antes de declarar o ciclo release-ready.
