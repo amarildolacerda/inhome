@@ -4,8 +4,9 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E028` — edição sem pagamento e abatimento de parcelas (saldo líquido, evento append-only e alertas resolvidos), implementada em 2026-12-29; `E027` fechado em 2026-12-29.
-- Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 com QC PASS em 2026-12-29.
+- Promoção `dev` → `main` em 2026-12-29: Waves 17–19 — `E026`–`E028` (specs `00028`–`00030`), com `APP_VERSION` 0.2.0; unitários 311/311, smoke 335/335, Flutter 137/137, análise 0 problemas e `npm audit --audit-level=high` sem vulnerabilidade high.
+- Última feature implementada: `E028` — edição sem pagamento e abatimento de parcelas (saldo líquido, evento append-only e alertas resolvidos), implementada em 2026-12-29; navegação do detalhe do contrato organizada em abas.
+- Situação: `E015`–`E027` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 com QC PASS em 2026-12-29.
 
 ## Arquitetura
 
@@ -253,7 +254,7 @@ flutter run -d chrome
 | `PORT` | Porta do backend | `3001` |
 | `JWT_SECRET` | Segredo dos tokens | — |
 | `DATA_DIR` | Diretório de dados do projeto | `./data` |
-| `APP_VERSION` | Versão da aplicação | `0.1.0` |
+| `APP_VERSION` | Versão da aplicação | `0.2.0` |
 
 ## Desenvolvimento
 
@@ -329,6 +330,7 @@ frontend/lib/
 - `TECHNICAL.md`: E026 registrado em 2026-12-04 durante a implementação, com as rotas de checklist, o carimbo de entrada em Revisão e os componentes do frontend documentados.
 - `TECHNICAL.md`: E025 fechado com QC PASS em 2026-12-05 — waiver do dono ao atestado manual de SC-021/SC-026, QC de 00027 re-executado e `.qc-passed` validado; Progress 26/26.
 - `TECHNICAL.md`: E027 registrado em 2026-12-29 durante a implementação, com o endpoint de trilha, a gravação na transação das rotas e a seção Alterações do frontend documentados; QC PASS no mesmo dia (Progress 27/27).
+- `TECHNICAL.md`: E028 e a navegação por abas do detalhe do contrato registrados na promoção de 2026-12-29; `APP_VERSION` atualizado para 0.2.0 após unitários 311/311, smoke 335/335, Flutter 137/137, análise 0 problemas e audit sem achado high.
 - `README.md`: atualizado com o comportamento de contratos perpétuos e do painel.
 
 ---
