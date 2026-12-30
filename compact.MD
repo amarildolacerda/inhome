@@ -1,7 +1,22 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [29/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = **`4296fd4`** (commits desta sessão: `002596e` feature E027, `b7abe00` docs fechamento, `57b5fab` QC, `4296fd4` Run Summary do autopilot + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 27/27** — E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29; nenhum atestado pendente; roadmap restante: R4, R11 (P3); `HYP-002` aberta.
+> Atualizado após promoção para produção. Repo `/mnt/windows/git/inhome`, branch de trabalho `dev`.
+> Estado atual: `dev` = `origin/dev` = **`b801780`**; `main` = `origin/main` = **`a329f79`** (merge de promoção não-ff; inclui Waves 17–19 / E026–E028). E028 não possui ainda `.completed`, `.qc-passed` ou `qc-report.md`, portanto não está formalmente QC-sealed. Roadmap conhecido anteriormente: R4, R11 (P3); `HYP-002` aberta.
+
+## Sessão P — Promoção para produção e navegação do detalhe do contrato
+
+### Objetivo e resultado
+
+- Detalhe do contrato organizado em abas fixas **Atividades**, **Financeiro** e **Contrato**. Atividades abre inicialmente; Financeiro fica disponível para admin/gestor. Testes de tela adaptados.
+- Suíte Flutter completa: **137/137**; `flutter analyze`: **0 problemas**.
+- Promoção `dev` → `main` publicada. Commit de versão/documentação `b801780` (`APP_VERSION=0.2.0`); merge commit em `main`: **`a329f79`**. Worktree retornou para `dev`, sem alterações pendentes antes de atualizar este arquivo.
+- Gates executados antes da promoção: `npm test` **311/311**, `backend/test.sh` **335/335**, Flutter **137/137**, análise **0**; `npm audit --audit-level=high` passou com uma advisory moderate de `semver`.
+- Stack Docker local restaurado após o teste e verificado responsivo.
+
+### Estado e próximo
+
+- Confirmar/gerar QC formal de E028 antes de declarar a feature release-ready; não criar manualmente os marcadores.
+- `compact.MD` precisa ser incluído em um commit em `dev` e publicado para preservar este resumo.
 
 ## Sessão O — 29/12 (Wave 18 — E027 trilha de alterações do contrato, R2)
 
