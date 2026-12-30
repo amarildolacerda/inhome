@@ -1,7 +1,7 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado após promoção para produção. Repo `/mnt/windows/git/inhome`, branch de trabalho `dev`.
-> Estado atual: `dev` = `origin/dev` = **`b801780`**; `main` = `origin/main` = **`a329f79`** (merge de promoção não-ff; inclui Waves 17–19 / E026–E028). E028 não possui ainda `.completed`, `.qc-passed` ou `qc-report.md`, portanto não está formalmente QC-sealed. Roadmap conhecido anteriormente: R4, R11 (P3); `HYP-002` aberta.
+> Estado atual: `dev` inclui o commit de versão/documentação **`b801780`** e o resumo desta promoção; `main` = `origin/main` = **`a329f79`** (merge de promoção não-ff; inclui Waves 17–19 / E026–E028). E028 não possui ainda `.completed`, `.qc-passed` ou `qc-report.md`, portanto não está formalmente QC-sealed. Roadmap conhecido anteriormente: R4, R11 (P3); `HYP-002` aberta.
 
 ## Sessão P — Promoção para produção e navegação do detalhe do contrato
 
@@ -16,7 +16,7 @@
 ### Estado e próximo
 
 - Confirmar/gerar QC formal de E028 antes de declarar a feature release-ready; não criar manualmente os marcadores.
-- `compact.MD` precisa ser incluído em um commit em `dev` e publicado para preservar este resumo.
+- Este resumo foi incluído em commit e publicado em `dev` após a promoção.
 
 ## Sessão O — 29/12 (Wave 18 — E027 trilha de alterações do contrato, R2)
 
