@@ -4,7 +4,7 @@
 
 - Repositório em desenvolvimento na branch `dev`; produção em `main`.
 - Promoção `dev` → `main` em 2026-12-01 (merge `735cc1b`): Waves 11–16 — `E020`–`E025` (specs `00022`–`00027`) — com o fix de dependências `ws`/`engine.io` (`npm audit --audit-level=high` em 0); `APP_VERSION` 0.1.0.
-- Última feature implementada: `E027` — trilha de alterações do contrato (gravação por campo na transação das rotas + consulta keyset no detalhe), QC PASS em 2026-12-29; `E026` fechado com QC PASS em 2026-12-05.
+- Última feature implementada: `E028` — edição sem pagamento e abatimento de parcelas (saldo líquido, evento append-only e alertas resolvidos), implementada em 2026-12-29; `E027` fechado em 2026-12-29.
 - Situação: `E015`–`E026` concluídos e validados — E023 fechada em 2026-12-01 como entregue (gap do R8 registrado no roadmap); E025 e E026 com QC PASS em 2026-12-05; E027 com QC PASS em 2026-12-29.
 
 ## Arquitetura

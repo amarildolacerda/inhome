@@ -499,6 +499,39 @@ class ApiService {
     await delete('/contracts/$contractId/finance/installments/$installmentId');
   }
 
+  /// [FR-143]: edita parcela sem pagamentos.
+  Future<Map<String, dynamic>> updateInstallment(
+    int contractId,
+    int installmentId, {
+    required String description,
+    required int amountCents,
+    required String dueDate,
+  }) async {
+    final result = await patch(
+      '/contracts/$contractId/finance/installments/$installmentId',
+      body: {
+        'description': description,
+        'amount_cents': amountCents,
+        'due_date': dueDate,
+      },
+    );
+    return _asMap(result['installment']);
+  }
+
+  /// [FR-146]: registra abatimento parcial ou total.
+  Future<Map<String, dynamic>> settleInstallment(
+    int contractId,
+    int installmentId, {
+    required int amountCents,
+    required String reason,
+  }) async {
+    final result = await post(
+      '/contracts/$contractId/finance/installments/$installmentId/settle',
+      body: {'amount_cents': amountCents, 'reason': reason},
+    );
+    return _asMap(result);
+  }
+
   /// [FR-065]: registra pagamento parcial/total, com comprovante opcional.
   Future<Map<String, dynamic>> postPayment(
     int contractId,

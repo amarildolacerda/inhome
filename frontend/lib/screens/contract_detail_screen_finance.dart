@@ -147,6 +147,7 @@ class _FinanceSectionState extends State<_FinanceSection> {
                 children: [
                   _metric('Previsto', _brlCents(_cents(summary, 'planned_cents'))),
                   _metric('Pago', _brlCents(_cents(summary, 'paid_cents'))),
+                  _metric('Abatido', _brlCents(_cents(summary, 'settled_cents'))),
                   _metric('Saldo', _brlCents(_cents(summary, 'balance_cents'))),
                   _metric('Atrasadas', '${_cents(summary, 'overdue_count')}'),
                 ],
@@ -216,26 +217,34 @@ class _FinanceSectionState extends State<_FinanceSection> {
         subtitle: Text(
           'Vence ${_brDateFromIso(due)} · pago ${_brlCents(_cents(item, 'paid_cents'))} · $paymentCount pagamento(s)',
         ),
-        trailing: balance > 0
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(_brlCents(balance)),
-                  IconButton(
-                    tooltip: 'Registrar pagamento',
-                    icon: const Icon(Icons.payments_outlined),
-                    onPressed: () => _showPaymentDialog(item),
-                  ),
-                  IconButton(
-                    tooltip: 'Excluir parcela',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: paymentCount == 0
-                        ? () => _delete(item)
-                        : null,
-                  ),
-                ],
-              )
-            : const Icon(Icons.verified_outlined, size: 20),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_brlCents(balance)),
+            if (balance > 0)
+              IconButton(
+                tooltip: 'Registrar pagamento',
+                icon: const Icon(Icons.payments_outlined),
+                onPressed: () => _showPaymentDialog(item),
+              ),
+            PopupMenuButton<String>(
+              tooltip: 'Ações da parcela',
+              onSelected: (action) {
+                if (action == 'edit') _showEditDialog(item);
+                if (action == 'settle') _showSettlementDialog(item);
+                if (action == 'delete') _delete(item);
+              },
+              itemBuilder: (context) => [
+                if (paymentCount == 0)
+                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                if (balance > 0)
+                  const PopupMenuItem(value: 'settle', child: Text('Abater')),
+                if (paymentCount == 0)
+                  const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -281,6 +290,49 @@ class _FinanceSectionState extends State<_FinanceSection> {
       ),
     );
     if (created == true) await _load();
+  }
+
+  Future<void> _showEditDialog(Map<String, dynamic> item) async {
+    final installmentId = (item['id'] as num?)?.toInt();
+    if (installmentId == null) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _EditInstallmentDialog(
+        description: '${item['description'] ?? ''}',
+        amountCents: _cents(item, 'amount_cents'),
+        dueDate: '${item['due_date'] ?? ''}',
+        onSubmit: (description, amountCents, dueDate) async {
+          await widget.api.updateInstallment(
+            widget.contractId,
+            installmentId,
+            description: description,
+            amountCents: amountCents,
+            dueDate: dueDate,
+          );
+        },
+      ),
+    );
+    if (saved == true) await _load();
+  }
+
+  Future<void> _showSettlementDialog(Map<String, dynamic> item) async {
+    final installmentId = (item['id'] as num?)?.toInt();
+    if (installmentId == null) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _SettlementDialog(
+        balanceCents: _cents(item, 'balance_cents'),
+        onSubmit: (amountCents, reason) async {
+          await widget.api.settleInstallment(
+            widget.contractId,
+            installmentId,
+            amountCents: amountCents,
+            reason: reason,
+          );
+        },
+      ),
+    );
+    if (saved == true) await _load();
   }
 
   Future<void> _showPaymentDialog(Map<String, dynamic> item) async {

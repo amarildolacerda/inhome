@@ -27,11 +27,11 @@ test('00020 FR-069: CSV e PDF derivam do mesmo resumo financeiro', async () => {
 
   const csv = exportFinanceCsv(db, 1);
   const lines = csv.trim().split('\n');
-  assert.strictEqual(lines[0], 'contract_id,contract_name,installment_id,description,due_date,amount_cents,paid_cents,balance_cents,status,planned_cents,total_paid_cents,total_balance_cents,overdue_count');
+  assert.strictEqual(lines[0], 'contract_id,contract_name,installment_id,description,due_date,amount_cents,paid_cents,settled_cents,balance_cents,status,planned_cents,total_paid_cents,total_settled_cents,total_balance_cents,overdue_count');
   assert.ok(csv.includes('"Obra, A"'), 'vírgula escapada no nome');
   assert.ok(csv.includes('"Entrada ""especial"""'), 'aspas escapadas na descrição');
-  assert.ok(csv.includes(',123456,10000,113456,atrasada,'), 'parcela atrasada com saldo');
-  assert.ok(csv.includes(',50000,0,50000,aberta,'), 'parcela futura aberta');
+  assert.ok(csv.includes(',123456,10000,0,113456,atrasada,'), 'parcela atrasada com saldo');
+  assert.ok(csv.includes(',50000,0,0,50000,aberta,'), 'parcela futura aberta');
   assert.strictEqual(exportFinanceCsv(db, 9999), null, 'contrato inexistente');
 
   const pdf = generateFinancePdf(db, 1);

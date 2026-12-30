@@ -387,6 +387,16 @@ const CONTRACT_PAYMENTS_DDL = `CREATE TABLE IF NOT EXISTS contract_payments (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`;
 
+const CONTRACT_INSTALLMENT_SETTLEMENTS_DDL = `CREATE TABLE IF NOT EXISTS contract_installment_settlements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    installment_id INTEGER NOT NULL REFERENCES contract_installments(id),
+    contract_id INTEGER NOT NULL REFERENCES contracts(id),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 200),
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`;
+
 // Anexo de chat, comprovante de pagamento e documento importado usam a mesma
 // tabela, com pais alternativos. SQLite não altera CHECK: rebuild preguiçoso em
 // migrateSchema preserva ids e linhas (E016 message_id/chat, E018
@@ -580,6 +590,7 @@ const DOMAIN_SCHEMA = [
   )`,
   CONTRACT_INSTALLMENTS_DDL,
   CONTRACT_PAYMENTS_DDL,
+  CONTRACT_INSTALLMENT_SETTLEMENTS_DDL,
   ATTACHMENTS_DDL,
   CHAT_MESSAGES_DDL,
   DOCUMENT_ANALYSES_DDL,
@@ -666,6 +677,8 @@ const DOMAIN_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_installments_contract ON contract_installments(contract_id, due_date)',
   'CREATE INDEX IF NOT EXISTS idx_payments_installment ON contract_payments(installment_id)',
   'CREATE INDEX IF NOT EXISTS idx_payments_contract ON contract_payments(contract_id)',
+  'CREATE INDEX IF NOT EXISTS idx_settlements_installment ON contract_installment_settlements(installment_id)',
+  'CREATE INDEX IF NOT EXISTS idx_settlements_contract ON contract_installment_settlements(contract_id)',
   'CREATE INDEX IF NOT EXISTS idx_chat_messages_contract ON chat_messages(contract_id, created_at, id)',
   'CREATE INDEX IF NOT EXISTS idx_document_analyses_message ON document_analyses(message_id)',
   'CREATE INDEX IF NOT EXISTS idx_extracted_alerts_contract ON extracted_alerts(contract_id)',
@@ -751,6 +764,12 @@ function migrateSchema(wrapper) {
   }
 
   if (wrapper.kind !== 'domain') return;
+
+  // E028: abatimentos são eventos aditivos append-only. A tabela é criada
+  // antes de applySchema para bancos de domínio já existentes.
+  if (!tableExists(wrapper, 'contract_installment_settlements')) {
+    wrapper.run(CONTRACT_INSTALLMENT_SETTLEMENTS_DDL);
+  }
 
   // 00009 (FR-001): additive lazy creation of alert_events (Q5 pattern from
   // the purposes/contract_providers renames): runs on every open of a domain
@@ -1186,6 +1205,7 @@ module.exports = {
   EXTRACTED_ALERTS_DDL,
   CONTRACT_INSTALLMENTS_DDL,
   CONTRACT_PAYMENTS_DDL,
+  CONTRACT_INSTALLMENT_SETTLEMENTS_DDL,
   ATTACHMENTS_DDL,
   PROVIDER_WORKERS_DDL,
   PROVIDER_DOCUMENTS_DDL,

@@ -240,6 +240,13 @@ test('FR-065: pagamento parcial, comprovante opcional e parcela com pagamento n�
   assert.strictEqual(paid.balance_cents, 0);
   assert.strictEqual(paid.overdue, false, 'quitada deixa de ser atrasada');
 
+  const immutable = await request(app)
+    .patch(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}`)
+    .set(as(gestorToken))
+    .send({ description: 'Não pode editar', amount_cents: 200000, due_date: iso(-1) });
+  assert.strictEqual(immutable.status, 400);
+  assert.strictEqual(immutable.body.code, 'INSTALLMENT_IMMUTABLE');
+
   const blocked = await request(app)
     .delete(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}`)
     .set(as(gestorToken));
@@ -291,6 +298,55 @@ test('FR-066: pagamento acima do saldo é 400 sem escrita; comprovante inválido
     .send({ amount_cents: 100, receipt: { filename: 'a.pdf', dataBase64: RECEIPT_B64 } });
   assert.strictEqual(denied.status, 403);
   assert.strictEqual(db.get('SELECT COUNT(*) AS c FROM contract_payments WHERE installment_id = ?', [installmentId]).c, 0);
+});
+
+// --- FR-143..152: edição e abatimento ---
+test('FR-143..152: edita sem pagamento, abate saldo e bloqueia excesso', async () => {
+  const created = await createInstallment(gestorToken, {
+    description: 'Parcela original',
+    amount_cents: 50000,
+    due_date: iso(-2),
+  });
+  assert.strictEqual(created.status, 201);
+  const installmentId = created.body.installment.id;
+
+  const edited = await request(app)
+    .patch(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}`)
+    .set(as(gestorToken))
+    .send({ description: 'Parcela corrigida', amount_cents: 45000, due_date: iso(-1) });
+  assert.strictEqual(edited.status, 200);
+  assert.strictEqual(edited.body.installment.id, installmentId);
+  assert.strictEqual(edited.body.installment.description, 'Parcela corrigida');
+
+  const total = await request(app)
+    .post(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}/settle`)
+    .set(as(gestorToken))
+    .send({ amount_cents: 45000, reason: 'desconto comercial' });
+  assert.strictEqual(total.status, 200);
+  assert.strictEqual(total.body.installment.balance_cents, 0);
+  assert.strictEqual(total.body.installment.status, 'abatida');
+  assert.strictEqual(total.body.settlement.reason, 'desconto comercial');
+
+  const excess = await request(app)
+    .post(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}/settle`)
+    .set(as(gestorToken))
+    .send({ amount_cents: 1, reason: 'tentativa acima do saldo' });
+  assert.strictEqual(excess.status, 400);
+  assert.strictEqual(excess.body.code, 'SETTLEMENT_EXCEEDS_BALANCE');
+
+  const belowSettled = await request(app)
+    .patch(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}`)
+    .set(as(gestorToken))
+    .send({ description: 'abaixo', amount_cents: 44999, due_date: iso(-1) });
+  assert.strictEqual(belowSettled.status, 400);
+  assert.strictEqual(belowSettled.body.code, 'INSTALLMENT_AMOUNT_INVALID');
+
+  const removed = await request(app)
+    .delete(`/api/v2/contracts/${contractId}/finance/installments/${installmentId}`)
+    .set(as(gestorToken));
+  assert.strictEqual(removed.status, 204);
+  const db = getDomainDb(domainId);
+  assert.strictEqual(db.get('SELECT COUNT(*) AS c FROM contract_installment_settlements WHERE installment_id = ?', [installmentId]).c, 0);
 });
 
 // --- FR-069: exportação autenticada ---

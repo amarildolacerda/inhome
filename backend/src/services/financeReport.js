@@ -19,6 +19,7 @@ function brl(cents) {
 }
 
 function statusText(item) {
+  if (item.status === 'abatida') return 'abatida';
   if (item.balance_cents <= 0) return 'paga';
   return item.overdue ? 'atrasada' : 'aberta';
 }
@@ -29,6 +30,7 @@ function lines(finance) {
     `Resumo financeiro - contrato ${finance.contract_id}: ${contract_name}`,
     `Previsto: ${brl(summary.planned_cents)}`,
     `Pago: ${brl(summary.paid_cents)}`,
+    `Abatido: ${brl(summary.settled_cents)}`,
     `Saldo: ${brl(summary.balance_cents)}`,
     `Parcelas: ${summary.installments_count} (atrasadas: ${summary.overdue_count})`,
     '',
@@ -37,6 +39,7 @@ function lines(finance) {
     out.push(
       `${item.id} | ${item.description} | venc.: ${item.due_date} | ` +
         `previsto ${brl(item.amount_cents)} | pago ${brl(item.paid_cents)} | ` +
+        `abatido ${brl(item.settled_cents)} | ` +
         `saldo ${brl(item.balance_cents)} | ${statusText(item)}`
     );
   }
@@ -60,10 +63,12 @@ function exportFinanceCsv(db, contractId) {
     'due_date',
     'amount_cents',
     'paid_cents',
+    'settled_cents',
     'balance_cents',
     'status',
     'planned_cents',
     'total_paid_cents',
+    'total_settled_cents',
     'total_balance_cents',
     'overdue_count',
   ];
@@ -76,10 +81,12 @@ function exportFinanceCsv(db, contractId) {
       item.due_date,
       item.amount_cents,
       item.paid_cents,
+      item.settled_cents,
       item.balance_cents,
       statusText(item),
       finance.summary.planned_cents,
       finance.summary.paid_cents,
+      finance.summary.settled_cents,
       finance.summary.balance_cents,
       finance.summary.overdue_count,
     ]

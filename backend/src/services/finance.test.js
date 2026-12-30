@@ -39,6 +39,7 @@ test('00020 FR-064/067: resumo por contrato e agregado de domínio derivados das
   assert.deepStrictEqual(finance.summary, {
     planned_cents: 450000,
     paid_cents: 275000,
+    settled_cents: 0,
     balance_cents: 175000,
     overdue_count: 2, // entrada vencida sem pagamento + parcial vencida
     installments_count: 3,
@@ -59,6 +60,7 @@ test('00020 FR-064/067: resumo por contrato e agregado de domínio derivados das
   assert.deepStrictEqual(domain, {
     planned_cents: 500000,
     paid_cents: 275000,
+    settled_cents: 0,
     balance_cents: 225000,
     overdue_count: 2, // duas parcelas vencidas com saldo no domínio
     installments_count: 4,
@@ -72,6 +74,7 @@ test('00020 FR-067: domínio vazio tem finance zerado', async () => {
   assert.deepStrictEqual(getDomainFinance(db), {
     planned_cents: 0,
     paid_cents: 0,
+    settled_cents: 0,
     balance_cents: 0,
     overdue_count: 0,
     installments_count: 0,

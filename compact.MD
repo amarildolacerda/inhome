@@ -447,3 +447,29 @@
 - ~~Commit + push em `dev`~~ concluído: `72f4973` (fix) e `cdc0969` (`run.sh`) em `origin/dev`. O `git push` direto falha neste ambiente (sem `credential.helper`/`gh`/SSH); a autenticação sai do `.git_token` da raiz — usar `git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat .git_token)"; }; f' push origin dev`.
 - `compact.MD` commitado em seguida (docs).
 - Nada bloqueia promoção futura `dev` → `main` (suíte verde no momento do push).
+
+## Sessão P — 29/12 (Wave 19 — E028 edição e abatimento de parcelas)
+
+### Objetivo e resultado
+
+- Ciclo E028 concluído até Implement: geração de `tasks.md`, gate Plan → Tasks PASS, 19/19 tasks `[X]`, backend + frontend implementados e suites focadas verdes.
+- Edição: `PATCH /api/v2/contracts/:id/finance/installments/:iid` valida descrição, valor e vencimento; pagamento existente bloqueia com 400 `INSTALLMENT_IMMUTABLE`; valor novo não pode ficar abaixo do abatido.
+- Abatimento: `POST /api/v2/contracts/:id/finance/installments/:iid/settle` grava evento append-only em `contract_installment_settlements` com valor, motivo, autor e data; parcial/total reduz o saldo líquido.
+- Derivados: resumo, painel, pagamento, alerta, CSV/PDF e chip usam `amount − paid − settled`; status `abatida` substitui `paga` quando o saldo zera por abatimento; delete sem pagamento remove parcela, eventos e alerta.
+- UI: PopupMenu na parcela com Editar, Abater e Excluir conforme elegibilidade.
+
+### Evidências
+
+- Tasks gate: 19/19 válidas.
+- Backend focado: 11/11 testes verdes.
+- Flutter financeiro focado: 6/6 verdes.
+- Backend smoke completo: 335/335.
+- Flutter completo: 137/137.
+- `flutter analyze` nos três arquivos modificados: 0 issues.
+- `npm audit --audit-level=high`: exit 0; uma vulnerabilidade moderate em `semver` não bloqueia o gate high.
+
+### Estado
+
+- Branch: `dev`.
+- `TODO.md`, `TECHNICAL.md` e `README.md` atualizados para E028.
+- `.completed`/`.qc-passed` não gerados nesta sessão; executar QC formal antes de declarar o ciclo release-ready.

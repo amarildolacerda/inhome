@@ -50,6 +50,13 @@ test('00020 FR-068: varredura cria alerta por parcela vencida, dedup e ignora en
   assert.strictEqual(second.updated, 1, 'repassada atualiza o alerta existente');
   assert.strictEqual(db.get('SELECT COUNT(*) AS c FROM extracted_alerts').c, 1);
 
+  db.run(
+    'INSERT INTO contract_installment_settlements(installment_id, contract_id, amount_cents, reason, created_by) VALUES (1, 1, 10000, ?, 1)',
+    ['desconto']
+  );
+  runInstallmentSweep(db);
+  assert.strictEqual(db.get('SELECT COUNT(*) AS c FROM extracted_alerts WHERE source_id = ?', ['1']).c, 0, 'abatimento fecha alerta');
+
   // Contrato encerrado não ganha alerta novo; histórico existente permanece.
   db.run(
     `INSERT INTO extracted_alerts(contract_id, source_kind, source_id, title, due_date)

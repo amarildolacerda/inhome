@@ -19,13 +19,23 @@ function runInstallmentSweep(db, today = todayIso()) {
   const vigente = code('contracts.status', 'vigente');
   const rows = db.all(
     `SELECT i.id AS installment_id, i.contract_id, i.description, i.due_date,
-            i.amount_cents, COALESCE(SUM(p.amount_cents), 0) AS paid_cents,
+            i.amount_cents,
+            COALESCE((SELECT SUM(p.amount_cents)
+                        FROM contract_payments p
+                       WHERE p.installment_id = i.id), 0) AS paid_cents,
+            COALESCE((SELECT SUM(s.amount_cents)
+                        FROM contract_installment_settlements s
+                       WHERE s.installment_id = i.id), 0) AS settled_cents,
             c.status AS contract_status
        FROM contract_installments i
        JOIN contracts c ON c.id = i.contract_id
-       LEFT JOIN contract_payments p ON p.installment_id = i.id
       WHERE i.due_date < ?
-      GROUP BY i.id
+         OR EXISTS (
+           SELECT 1 FROM extracted_alerts a
+            WHERE a.contract_id = i.contract_id
+              AND a.source_kind = 'installment_overdue'
+              AND a.source_id = CAST(i.id AS TEXT)
+         )
       ORDER BY i.id`,
     [today]
   );
@@ -40,7 +50,12 @@ function runInstallmentSweep(db, today = todayIso()) {
       skipped += 1;
       continue;
     }
-    if (Number(row.paid_cents) >= Number(row.amount_cents)) {
+    const balance = Number(row.amount_cents) - Number(row.paid_cents) - Number(row.settled_cents);
+    if (balance <= 0 || row.due_date >= today) {
+      db.run(
+        'DELETE FROM extracted_alerts WHERE contract_id = ? AND source_kind = ? AND source_id = ?',
+        [row.contract_id, SOURCE_KIND, String(row.installment_id)]
+      );
       skipped += 1;
       continue;
     }

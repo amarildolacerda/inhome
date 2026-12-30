@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: Edição e abatimento de parcelas — E028
+  version: 1.0.0
+  description: >
+    Duas mutações novas sobre a superfície financeira de E018 (FR-143..FR-147):
+    edição in-place de parcela sem pagamento e registro de abatimento (desconto)
+    do saldo remanescente. Regras internas de transação e derivados em
+    `edit-settle-path.md`. Prefixo e envelope seguem
+    `backend/src/routes/finance.js` (`/api/v2/contracts`), erro como
+    `{ error, code? }`; papéis `admin`/`gestor` como nas demais rotas.
+servers:
+  - url: http://localhost:3001
+security:
+  - bearerAuth: []
+paths:
+  /api/v2/contracts/{id}/finance/installments/{iid}:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+      - $ref: '#/components/parameters/InstallmentId'
+    patch:
+      summary: Editar parcela sem pagamento (admin/gestor)
+      description: >
+        Altera `description`, `amount_cents` e `due_date` de uma parcela com
+        zero pagamentos, preservando id, vínculo do alerta e histórico de
+        abatimentos (FR-143). A checagem de zero pagamentos roda dentro da
+        mesma transação da escrita (STF-001/FR-143). Com qualquer pagamento:
+        400 `INSTALLMENT_IMMUTABLE`, nada é alterado (FR-144). Campos validados
+        exatamente como a criação (FR-144): `description` 1–200
+        (`INSTALLMENT_DESCRIPTION_INVALID`), `amount_cents` inteiro > 0
+        (`INSTALLMENT_AMOUNT_INVALID`), `due_date` `YYYY-MM-DD`
+        (`INSTALLMENT_DATE_INVALID`). Novo valor abaixo do total já abatido:
+        400 `INSTALLMENT_AMOUNT_INVALID` (FR-145); valor igual ao abatido é
+        permitido e mantém saldo zero (STF-003).
+      operationId: updateInstallment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, amount_cents, due_date]
+              properties:
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                amount_cents:
+                  type: integer
+                  minimum: 1
+                due_date:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Parcela atualizada (decorada, saldo já líquido).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  installment:
+                    $ref: '#/components/schemas/Installment'
+        '400':
+          description: >
+            `INSTALLMENT_IMMUTABLE` (parcela com pagamento), `INSTALLMENT_*`
+            de validação ou novo valor abaixo do abatido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Contrato ou parcela inexistente fora do escopo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v2/contracts/{id}/finance/installments/{iid}/settle:
+    parameters:
+      - $ref: '#/components/parameters/ContractId'
+      - $ref: '#/components/parameters/InstallmentId'
+    post:
+      summary: Abatir (descontar) saldo da parcela (admin/gestor)
+      description: >
+        Registra um abatimento positivo não maior que o saldo remanescente,
+        com motivo obrigatório de 1–200 caracteres (FR-146), como evento
+        append-only com valor, motivo, autor e data (FR-147). Parcial: saldo
+        líquido permanece em aberto. Total: saldo zera, a parcela sai da
+        contagem de atrasadas e seu alerta é removido no próximo sweep
+        (FR-151). Violações respondem 400 sem escrita:
+        `SETTLEMENT_AMOUNT_INVALID` (valor ausente, ≤ 0 ou não inteiro),
+        `SETTLEMENT_EXCEEDS_BALANCE` (acima do saldo líquido),
+        `SETTLEMENT_REASON_INVALID` (motivo fora de 1–200).
+      operationId: settleInstallment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_cents, reason]
+              properties:
+                amount_cents:
+                  type: integer
+                  minimum: 1
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+      responses:
+        '200':
+          description: Abatimento gravado; parcela devolvida com saldo líquido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  installment:
+                    $ref: '#/components/schemas/Installment'
+                  settlement:
+                    $ref: '#/components/schemas/Settlement'
+        '400':
+          description: Violação de validação ou de saldo (códigos acima).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Contrato ou parcela inexistente fora do escopo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ContractId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    InstallmentId:
+      name: iid
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    Unauthorized:
+      description: Token ausente ou inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Papel fora de admin/gestor — 403 sem payload de dados.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+    Installment:
+      type: object
+      description: Parcela decorada com saldo líquido (FR-148).
+      properties:
+        id: { type: integer }
+        contract_id: { type: integer }
+        description: { type: string, maxLength: 200 }
+        amount_cents: { type: integer, minimum: 1 }
+        due_date: { type: string, format: date }
+        paid_cents: { type: integer, minimum: 0 }
+        settled_cents: { type: integer, minimum: 0 }
+        balance_cents:
+          type: integer
+          description: amount − paid − settled; nunca negativo.
+        overdue: { type: boolean }
+        status:
+          type: string
+          enum: [aberta, atrasada, paga, abatida]
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              amount_cents: { type: integer }
+              paid_at: { type: string, format: date }
+              receipt: { type: object, nullable: true }
+    Settlement:
+      type: object
+      properties:
+        id: { type: integer }
+        installment_id: { type: integer }
+        contract_id: { type: integer }
+        amount_cents: { type: integer, minimum: 1 }
+        reason: { type: string, maxLength: 200 }
+        created_by: { type: integer }
+        created_at: { type: string }
