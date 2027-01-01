@@ -10,6 +10,11 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 PORT=3199
 BASE="http://localhost:${PORT}"
 
+# Datas dinâmicas: o smoke não pode virar atrasado com o calendário (mesma
+# classe do fix 01d0bc7). A previsão curta precisa cair na janela padrão de
+# a_vencer (90/60/30/15 dias) e manter o contrato na fatia vigente.
+FORECAST_CURTO="$(date -d '+30 days' +%F)"
+
 DATA_DIR="$(mktemp -d)"
 SERVER_LOG="$(mktemp)"
 RESP_FILE="$(mktemp)"
@@ -274,7 +279,7 @@ check_http "POST /api/v2/users (duplicate username)" 409
 # --- 8. create a contract ---------------------------------------------------
 echo ""
 echo "=== 8. Create Contract ==="
-api POST /api/v2/contracts '{"name":"Smoke Contract","object":"E2E smoke","start_date":"2026-01-01","forecast_date":"2026-12-31"}' "$ADMIN_TOKEN"
+api POST /api/v2/contracts "{\"name\":\"Smoke Contract\",\"object\":\"E2E smoke\",\"start_date\":\"2026-01-01\",\"forecast_date\":\"$FORECAST_CURTO\"}" "$ADMIN_TOKEN"
 check_http "POST /api/v2/contracts" 201
 CONTRACT_ID="$(jget contract.id)"
 
