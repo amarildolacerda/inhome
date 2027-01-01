@@ -327,7 +327,7 @@ test('FR-026 1000 rows', async () => {
         `Perf Lote ${i}`,
         'objeto perf',
         '2026-01-01',
-        '2026-12-31',
+        '2099-12-31', // futuro: vigente não pode virar atrasado com o calendário
         i % 2 ? code('contracts.status', 'vigente') : code('contracts.status', 'encerrado'),
       ],
     });
