@@ -1,4 +1,13 @@
-# Sistema de Gestão de Contratos de Terceiros
+# inhome — Gestão de Contratos de Terceiros
+
+**O contrato foi assinado. E depois?**
+
+É no pós-assinatura que a gestão de terceiros falha: tarefa executada sem prova, documento do prestador vencido descoberto na auditoria, parcela paga sem conferência, vencimento percebido tarde demais. O inhome existe para esse trecho — o trabalho de campo, documentado e sob controle.
+
+- **Conformidade que bloqueia**: sem ASO, NR-10, NR-35 ou certidão vigente, o prestador não é vinculado nem recebe tarefa — o sistema aponta o que falta antes, não depois.
+- **Prova de execução**: cada tarefa concluída carrega texto, fotos e checklist; o relatório do contrato em PDF sai pronto para auditoria.
+- **Comece pelo acervo**: importe a planilha e os PDFs que você já tem e entre operando, sem recadastrar contrato a contrato.
+- **No bolso da equipe**: PWA instalável com push — o prestador recebe a tarefa e conclui do celular, sem aplicativo de loja.
 
 Organize contratos de terceiros, acompanhe o trabalho contratado e mantenha a execução documentada — tudo em um só lugar.
 
