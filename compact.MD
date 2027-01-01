@@ -1,7 +1,40 @@
 # compact.MD — contexto compactado da sessão
 
-> Atualizado em [29/12] pós-push para restauração de contexto. Repo `/mnt/windows/git/inhome`, branch `dev`.
-> Estado atual: `dev` = `origin/dev` = **`4296fd4`** (commits desta sessão: `002596e` feature E027, `b7abe00` docs fechamento, `57b5fab` QC, `4296fd4` Run Summary do autopilot + este compact); `main` = `origin/main` = `735cc1b` (**promoção 2026-12-01**: Waves 11–16). **Progress 27/27** — E025/E026 com QC PASS em 2026-12-05, E027 com QC PASS em 2026-12-29; nenhum atestado pendente; roadmap restante: R4, R11 (P3); `HYP-002` aberta.
+> Atualizado após promoção para produção. Repo `/mnt/windows/git/inhome`, branch de trabalho `dev`.
+> Última atualização 01/01/2027: CI verde em `9364623` (backend em Node 24) — ver Sessão Q.
+> Estado atual: `dev` inclui o commit de versão/documentação **`b801780`** e o resumo desta promoção; `main` = `origin/main` = **`a329f79`** (merge de promoção não-ff; inclui Waves 17–19 / E026–E028). E028 não possui ainda `.completed`, `.qc-passed` ou `qc-report.md`, portanto não está formalmente QC-sealed. Roadmap conhecido anteriormente: R4, R11 (P3); `HYP-002` aberta.
+
+## Sessão Q — 01/01/2027 (GitHub Actions verde)
+
+### Objetivo e resultado
+
+- Run 2 do workflow `CI` (`.github/workflows/ci.yml`) falhava no job `backend`: `npm test` abortou com `Could not find '/home/runner/work/inhome/inhome/backend/src/**/*.test.js'` — o runner do CI usava Node 20.20.2, que não aceita glob como argumento de `node --test` (suporte a glob chegou na linha 21+). O frontend (`flutter test`) já passava.
+- Fix: `node-version: '20'` → `'24'` no job de backend, em paridade com o runtime local (`node --version` = v24.22.2). Commit `9364623` em `dev`, push para `origin/dev`.
+- Run 3 (`9364623`) **completed / success**: backend (`npm ci`, `npm test`) e frontend (`flutter pub get`, `flutter test`) verdes.
+
+### Decisões e achados
+
+- Smoke `backend/test.sh` estava **332/335** (igual local e em clone limpo): `backend/test.sh:277` criava o "Smoke Contract" com `forecast_date: 2026-12-31` e em 2027-01-01 ele virou `atrasado` — `a_vencer` e `contractsAVencer` a 0 e o contrato fora da fatia `vigente`. Fix com data dinâmica `FORECAST_CURTO="$(date -d '+30 days' +%F)"` (janela padrão `a_vencer` = 90/60/30/15 dias): **335/335** no repo e no clone limpo. As demais datas fixas do smoke (`2026-12-31`/`2027-12-31` nas linhas 317, 328, 612, 793, 828, 989) não têm asserção de status — só formato — e não quebram.
+- O job de smoke no `ci.yml` ficou **fora do escopo** (escolha do usuário: "só corrigir as datas").
+
+- Node 22 **não** serve como pino do CI: com `npx node@22` a suíte local dá 294 pass / 1 fail / 16 cancelled — os 16 cancelled são `src/routes/alerts.test.js`, que morre com `Promise resolution is still pending but the event loop has already resolved` a partir do teste `FR-006: notifyFn sem resposta em 5 s`. No Node 24 as 21/21 daquele arquivo passam. Por isso o CI foi para 24, não para 22.
+- Simulação de CI em clone limpo (`/tmp/opencode/ci-sim`, `npm ci` + `npm test`): **310/311**, única falha `FR-029 ports` por `EADDRINUSE :::3001` — o stack Docker local (`inhome-backend-1`) estava no ar; no runner do GitHub a porta está livre.
+- Rodar `npm test` do backend localmente com o stack Docker subido sempre derruba `FR-029`; parar o stack antes de medir a suíte.
+
+## Sessão P — Promoção para produção e navegação do detalhe do contrato
+
+### Objetivo e resultado
+
+- Detalhe do contrato organizado em abas fixas **Atividades**, **Financeiro** e **Contrato**. Atividades abre inicialmente; Financeiro fica disponível para admin/gestor. Testes de tela adaptados.
+- Suíte Flutter completa: **137/137**; `flutter analyze`: **0 problemas**.
+- Promoção `dev` → `main` publicada. Commit de versão/documentação `b801780` (`APP_VERSION=0.2.0`); merge commit em `main`: **`a329f79`**. Worktree retornou para `dev`, sem alterações pendentes antes de atualizar este arquivo.
+- Gates executados antes da promoção: `npm test` **311/311**, `backend/test.sh` **335/335**, Flutter **137/137**, análise **0**; `npm audit --audit-level=high` passou com uma advisory moderate de `semver`.
+- Stack Docker local restaurado após o teste e verificado responsivo.
+
+### Estado e próximo
+
+- Confirmar/gerar QC formal de E028 antes de declarar a feature release-ready; não criar manualmente os marcadores.
+- Este resumo foi incluído em commit e publicado em `dev` após a promoção.
 
 ## Sessão O — 29/12 (Wave 18 — E027 trilha de alterações do contrato, R2)
 

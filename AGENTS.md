@@ -2,6 +2,12 @@
 
 Apply the Spec-Driven Development rules below during feature delivery. Enforce the lifecycle order, phase gates, conventions, and execution policy. If any rule here conflicts with `project-instructions.md`, follow `project-instructions.md`.
 
+## Branches
+
+- Toda alteração — código, documentação, spec ou plano — é feita na branch `dev`. Nunca commitar diretamente em `main`.
+- Antes de qualquer alteração, commit ou push, verificar com `git branch --show-current`; se não estiver em `dev`, trocar para `dev` antes de começar.
+- `main` só recebe promoção a partir de `dev`, quando o usuário solicitar ou autorizar, e somente com a suíte de testes unitários verde.
+
 ## Lifecycle
 
 `Specify → Clarify → Plan → Checklist (optional) → Tasks → Analyze (optional) → Implement → QC -> commit/push`
