@@ -103,7 +103,7 @@ O prestador arrasta a tarefa para "Concluída", preenche texto, foto e checklist
 
 ## Assumptions & Risks
 
-- Decisões do dono em 2027-01-01 (clarify): kanban com arrastar entre colunas; arrastar respeita o fluxo e abre a conclusão; indicadores na tela de desempenho, 30 dias.
+- Decisões do dono em 2027-01-01 (clarify): kanban com arrastar entre colunas; arrastar respeita o fluxo e abre a conclusão; indicadores na tela de desempenho, 30 dias; gestor/admin também movem tarefas (muda FR-010 de E002); arrastar pode avançar ou voltar uma etapa, exceto sair de Concluída, que segue pela reabertura justificada.
 - Risco: arrastar em tela pequena (PWA do prestador) — gesto precisa coexistir com rolagem da coluna; validar no aparelho.
 - Risco: agregação lenta em domínio com muitas tarefas — medir com massa de teste antes do QC.
 - A nota de E024 e os indicadores podem divergir em leitura (nota boa, carga alta); a tela deve deixar claro que são medidas diferentes.
