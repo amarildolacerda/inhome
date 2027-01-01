@@ -1,7 +1,22 @@
 # compact.MD — contexto compactado da sessão
 
 > Atualizado após promoção para produção. Repo `/mnt/windows/git/inhome`, branch de trabalho `dev`.
+> Última atualização 01/01/2027: CI verde em `9364623` (backend em Node 24) — ver Sessão Q.
 > Estado atual: `dev` inclui o commit de versão/documentação **`b801780`** e o resumo desta promoção; `main` = `origin/main` = **`a329f79`** (merge de promoção não-ff; inclui Waves 17–19 / E026–E028). E028 não possui ainda `.completed`, `.qc-passed` ou `qc-report.md`, portanto não está formalmente QC-sealed. Roadmap conhecido anteriormente: R4, R11 (P3); `HYP-002` aberta.
+
+## Sessão Q — 01/01/2027 (GitHub Actions verde)
+
+### Objetivo e resultado
+
+- Run 2 do workflow `CI` (`.github/workflows/ci.yml`) falhava no job `backend`: `npm test` abortou com `Could not find '/home/runner/work/inhome/inhome/backend/src/**/*.test.js'` — o runner do CI usava Node 20.20.2, que não aceita glob como argumento de `node --test` (suporte a glob chegou na linha 21+). O frontend (`flutter test`) já passava.
+- Fix: `node-version: '20'` → `'24'` no job de backend, em paridade com o runtime local (`node --version` = v24.22.2). Commit `9364623` em `dev`, push para `origin/dev`.
+- Run 3 (`9364623`) **completed / success**: backend (`npm ci`, `npm test`) e frontend (`flutter pub get`, `flutter test`) verdes.
+
+### Decisões e achados
+
+- Node 22 **não** serve como pino do CI: com `npx node@22` a suíte local dá 294 pass / 1 fail / 16 cancelled — os 16 cancelled são `src/routes/alerts.test.js`, que morre com `Promise resolution is still pending but the event loop has already resolved` a partir do teste `FR-006: notifyFn sem resposta em 5 s`. No Node 24 as 21/21 daquele arquivo passam. Por isso o CI foi para 24, não para 22.
+- Simulação de CI em clone limpo (`/tmp/opencode/ci-sim`, `npm ci` + `npm test`): **310/311**, única falha `FR-029 ports` por `EADDRINUSE :::3001` — o stack Docker local (`inhome-backend-1`) estava no ar; no runner do GitHub a porta está livre.
+- Rodar `npm test` do backend localmente com o stack Docker subido sempre derruba `FR-029`; parar o stack antes de medir a suíte.
 
 ## Sessão P — Promoção para produção e navegação do detalhe do contrato
 
