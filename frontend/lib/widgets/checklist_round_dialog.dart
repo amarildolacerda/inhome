@@ -8,9 +8,43 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../services/api_service.dart';
+import '../services/checklist_api.dart';
 import '../utils/picked_file.dart';
 
 typedef ChecklistFilePicker = Future<PickedFile?> Function();
+
+/// [FR-131]: com modelo ativo na finalidade, abre a rodada de checklist
+/// antes do PATCH para Revisão; sem modelo devolve lista vazia e o fluxo
+/// atual segue intacto (FR-133). `null` cancela o envio. Falha na leitura
+/// também segue sem checklist — o backend é a garantia: com modelo ativo o
+/// PATCH sem rodada responde 400 CHECKLIST_RESPONSES_MISSING.
+///
+/// Extraído de task_list_tile.dart na E029: a linha de tarefa e o kanban
+/// coletam a rodada pelo mesmo caminho.
+Future<List<Map<String, dynamic>>?> collectChecklistRound(
+  BuildContext context, {
+  required ApiService api,
+  required int taskId,
+}) async {
+  try {
+    final result = await ChecklistApi(api).taskChecklist(taskId);
+    final model = result['checklist'];
+    if (model is! Map || model['active'] != true) return const [];
+    final rawItems = model['items'];
+    final items = rawItems is List
+        ? rawItems
+            .whereType<Map>()
+            .map((entry) => entry.cast<String, dynamic>())
+            .toList()
+        : <Map<String, dynamic>>[];
+    if (items.isEmpty) return const [];
+    if (!context.mounted) return null;
+    return await ChecklistRoundDialog.open(context, items: items);
+  } catch (_) {
+    return const [];
+  }
+}
 
 class ChecklistRoundDialog extends StatefulWidget {
   const ChecklistRoundDialog({super.key, required this.items, this.filePicker});

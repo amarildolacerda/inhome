@@ -1,6 +1,11 @@
 // 00026 (E024): painel de leitura do desempenho do prestador. A nota vem de
 // GET /providers/performance; admin e gestor chegam aqui pelo rail (main.dart)
 // e o backend repete o guard. Prestador não vê esta tela nem a nota.
+//
+// 00031 (E029): o mesmo GET passa a trazer o bloco `indicators` por item
+// (contratos vinculados, abertas, em atraso, concluídas no período e taxa
+// no prazo, null sem concluídas com prazo). Indicadores são leitura
+// operacional ao lado da nota — medidas diferentes, a tela diz isso.
 
 import 'package:flutter/material.dart';
 
@@ -165,6 +170,56 @@ class _ProviderPerformanceScreenState extends State<ProviderPerformanceScreen> {
     );
   }
 
+  String _countText(dynamic value) =>
+      value is num ? '${value.toInt()}' : '—';
+
+  /// E029: cinco indicadores operacionais do bloco `indicators`
+  /// ({contracts, openTasks, overdueTasks, completedInPeriod,
+  /// onTimeRate}), sempre visíveis ao lado da nota (subtitle do tile).
+  /// Taxa no prazo é percentual; `null` (sem concluídas com prazo no
+  /// período) vira "—", nunca 0% ou 100% inventado. Sem o bloco
+  /// (backend anterior à E029), nada é inventado: o subtitle some.
+  Widget? _indicators(Map<String, dynamic> item) {
+    final raw = item['indicators'];
+    if (raw is! Map) return null;
+    final indicators = Map<String, dynamic>.from(raw);
+    final rate = indicators['onTimeRate'];
+    final style = TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          Text(
+            'Contratos vinculados: ${_countText(indicators['contracts'])}',
+            style: style,
+          ),
+          Text(
+            'Abertas: ${_countText(indicators['openTasks'])}',
+            style: style,
+          ),
+          Text(
+            'Em atraso: ${_countText(indicators['overdueTasks'])}',
+            style: style,
+          ),
+          Text(
+            'Concluídas no período: '
+            '${_countText(indicators['completedInPeriod'])}',
+            style: style,
+          ),
+          Text(
+            'Taxa no prazo: ${rate is num ? '${rate.round()}%' : '—'}',
+            style: style,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _occurrences(Map<String, dynamic> item) {
     final value = item['occurrences'];
     if (value is! List || value.isEmpty) {
@@ -248,6 +303,30 @@ class _ProviderPerformanceScreenState extends State<ProviderPerformanceScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              // E029: seletor de período — trocar recarrega a tela (o
+              // campo Dias continua para janelas fora de 30/90).
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final days in const [30, 90])
+                    ChoiceChip(
+                      label: Text('$days dias'),
+                      selected: _days.text.trim() == '$days',
+                      onSelected: (_) {
+                        _days.text = '$days';
+                        _applyPeriod();
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'A nota resume o desempenho; os indicadores mostram a '
+                'carga operacional (contratos, tarefas abertas e em '
+                'atraso, concluídas no período). São medidas diferentes.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
               Text(
                 'Página $_page de $_totalPages · $_total prestadores',
                 style: Theme.of(context).textTheme.bodySmall,
@@ -288,6 +367,7 @@ class _ProviderPerformanceScreenState extends State<ProviderPerformanceScreen> {
                         title: Text(_text(item['name']).isEmpty
                             ? 'Prestador'
                             : _text(item['name'])),
+                        subtitle: _indicators(item),
                         trailing: _score(item),
                         onExpansionChanged: (open) => setState(() {
                           if (open) {

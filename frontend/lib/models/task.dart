@@ -137,6 +137,31 @@ class Task {
         'due_date': dueDate,
       };
 
+  /// Cópia com outro status — o kanban (E029) move o cartão de forma
+  /// otimista e restaura a lista anterior se o servidor recusar.
+  Task copyWith({String? status}) {
+    return Task(
+      id: id,
+      contractId: contractId,
+      title: title,
+      description: description,
+      status: status ?? this.status,
+      priority: priority,
+      assigneeId: assigneeId,
+      assigneeName: assigneeName,
+      assigneeEmail: assigneeEmail,
+      contractName: contractName,
+      dueDate: dueDate,
+      completedText: completedText,
+      completedAt: completedAt,
+      completedBy: completedBy,
+      photoCount: photoCount,
+      history: history,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
   /// Índice da etapa atual dentro de [flow]; -1 quando o status é inválido.
   int get flowIndex => flow.indexOf(status);
 

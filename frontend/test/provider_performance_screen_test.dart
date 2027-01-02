@@ -148,4 +148,58 @@ void main() {
 
     expect(find.textContaining('3 prestadores'), findsOneWidget);
   });
+
+  // 00031 (E029): bloco `indicators` ao lado da nota + seletor de período.
+  Map<String, dynamic> payloadWithIndicators() {
+    final payload = _payload();
+    final items = payload['items'] as List;
+    (items[0] as Map)['indicators'] = {
+      'contracts': 3,
+      'openTasks': 5,
+      'overdueTasks': 2,
+      'completedInPeriod': 4,
+      'onTimeRate': 75,
+    };
+    (items[2] as Map)['indicators'] = {
+      'contracts': 1,
+      'openTasks': 0,
+      'overdueTasks': 0,
+      'completedInPeriod': 0,
+      'onTimeRate': null,
+    };
+    return payload;
+  }
+
+  testWidgets('E029 cinco indicadores ao lado da nota', (tester) async {
+    await _pump(tester, _FakeApi(payloadWithIndicators()));
+
+    expect(find.text('Contratos vinculados: 3'), findsOneWidget);
+    expect(find.text('Abertas: 5'), findsOneWidget);
+    expect(find.text('Em atraso: 2'), findsOneWidget);
+    expect(find.text('Concluídas no período: 4'), findsOneWidget);
+    expect(find.text('Taxa no prazo: 75%'), findsOneWidget);
+    // Indicadores ≠ nota: a tela deixa a diferença explícita.
+    expect(find.textContaining('São medidas diferentes'), findsOneWidget);
+  });
+
+  testWidgets('E029 taxa null aparece como —, nunca 0% ou 100%',
+      (tester) async {
+    await _pump(tester, _FakeApi(payloadWithIndicators()));
+
+    expect(find.text('Taxa no prazo: —'), findsOneWidget);
+    expect(find.text('Taxa no prazo: 0%'), findsNothing);
+    expect(find.text('Taxa no prazo: 100%'), findsNothing);
+  });
+
+  testWidgets('E029 seletor de período recarrega com days=90',
+      (tester) async {
+    final api = _FakeApi(payloadWithIndicators());
+    await _pump(tester, api);
+    expect(api.endpoints.last, contains('days=30'));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '90 dias'));
+    await tester.pumpAndSettle();
+
+    expect(api.endpoints.last, contains('days=90'));
+  });
 }

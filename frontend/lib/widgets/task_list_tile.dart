@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../services/api_service.dart';
-import '../services/checklist_api.dart';
 import 'checklist_round_dialog.dart';
+import 'task_conclusion_dialog.dart';
 
 /// Linha de tarefa compartilhada com a lista plana de tarefas [FR-010]:
 /// ícone do status em português ([Task.flow]), avanço de um passo via
@@ -89,37 +89,9 @@ class _TaskListTileState extends State<TaskListTile> {
   /// a rota termina a animação de saída — descartar antes derruba o TextField
   /// ainda em transição.
   Future<String?> _askConclusionText() async {
-    final text = await showDialog<String>(
-      context: context,
-      builder: (_) => const _ConclusionDialog(),
-    );
+    final text = await TaskConclusionDialog.show(context);
     if (text == null || text.isEmpty) return null;
     return text;
-  }
-
-  /// [FR-131]: com modelo ativo na finalidade, abre a rodada de checklist
-  /// antes do PATCH para Revisão; sem modelo devolve lista vazia e o fluxo
-  /// atual segue intacto (FR-133). `null` cancela o envio. Falha na leitura
-  /// também segue sem checklist — o backend é a garantia: com modelo ativo o
-  /// PATCH sem rodada responde 400 CHECKLIST_RESPONSES_MISSING.
-  Future<List<Map<String, dynamic>>?> _collectChecklistRound() async {
-    try {
-      final result = await ChecklistApi(api).taskChecklist(widget.task.id);
-      final model = result['checklist'];
-      if (model is! Map || model['active'] != true) return const [];
-      final rawItems = model['items'];
-      final items = rawItems is List
-          ? rawItems
-              .whereType<Map>()
-              .map((entry) => entry.cast<String, dynamic>())
-              .toList()
-          : <Map<String, dynamic>>[];
-      if (items.isEmpty) return const [];
-      if (!mounted) return null;
-      return await ChecklistRoundDialog.open(context, items: items);
-    } catch (_) {
-      return const [];
-    }
   }
 
   Future<void> _cycleStatus() async {
@@ -135,7 +107,11 @@ class _TaskListTileState extends State<TaskListTile> {
       body['text'] = text;
     }
     if (next == Task.review) {
-      final round = await _collectChecklistRound();
+      final round = await collectChecklistRound(
+        context,
+        api: api,
+        taskId: widget.task.id,
+      );
       if (round == null) return; // usuário cancelou a rodada
       if (round.isNotEmpty) body['checklist'] = round;
     }
@@ -267,55 +243,6 @@ class _TaskListTileState extends State<TaskListTile> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Diálogo de conclusão: texto obrigatório (o backend recusa PATCH sem ele).
-/// Devolve o texto aparado no pop, ou `null` no cancelar.
-class _ConclusionDialog extends StatefulWidget {
-  const _ConclusionDialog();
-
-  @override
-  State<_ConclusionDialog> createState() => _ConclusionDialogState();
-}
-
-class _ConclusionDialogState extends State<_ConclusionDialog> {
-  final TextEditingController _controller = TextEditingController();
-  bool _empty = true;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Concluir tarefa'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLines: 3,
-        onChanged: (value) => setState(() => _empty = value.trim().isEmpty),
-        decoration: const InputDecoration(
-          labelText: 'Texto de conclusão',
-          hintText: 'O que foi feito?',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: _empty
-              ? null
-              : () => Navigator.of(context).pop(_controller.text.trim()),
-          child: const Text('Concluir'),
-        ),
-      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../utils/download_file.dart';
 import '../utils/picked_file.dart';
 import '../widgets/suggestion_panel.dart';
+import '../widgets/contract_kanban.dart';
 import '../widgets/task_detail_sheet.dart';
 import '../widgets/task_list_tile.dart';
 import '../widgets/maintenance_schedule_section.dart';
@@ -21,6 +22,7 @@ part 'contract_detail_screen_finance.dart';
 part 'contract_detail_screen_finance_dialogs.dart';
 part 'contract_detail_screen_documents.dart';
 part 'contract_detail_screen_trail.dart';
+part 'contract_detail_screen_tasks_tab.dart';
 
 /// Detalhe de contrato: o "canal" de tarefas do contrato escolhido em
 /// ProjectsScreen (domínio → contrato → tarefas).
@@ -53,6 +55,7 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
   late Contract _contract;
   List<Task> _tasks = const [];
   bool _loading = true;
+  bool _showKanban = false;
   String? _role;
   StreamSubscription<Map<String, dynamic>>? _eventsSub;
 
@@ -423,32 +426,28 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
     );
   }
 
+  /// E029: aba de atividades em lista (padrão) ou kanban por contrato
+  /// (contract_detail_screen_tasks_tab.dart). O tempo real continua sendo
+  /// o listener de domainEvents desta tela, que recarrega _tasks e o
+  /// quadro reflete a lista nova.
   Widget _buildTasksTab() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_tasks.isEmpty) {
-      return Center(
-        child: Text(
-          'Nenhuma tarefa',
-          style: Theme.of(context).textTheme.bodyLarge,
-        ),
-      );
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
-      itemCount: _tasks.length,
-      itemBuilder: (context, index) {
-        final task = _tasks[index];
-        return TaskListTile(
-          task: task,
-          onChanged: _loadTasks,
-          onTap: () => TaskDetailSheet.showFor(
-            context,
-            taskId: task.id,
-            api: api,
-            onChanged: _loadTasks,
-          ),
-        );
-      },
+    return _TasksTab(
+      tasks: _tasks,
+      showKanban: _showKanban,
+      onToggleKanban: (show) => setState(() => _showKanban = show),
+      api: api,
+      // Contrato encerrado: somente leitura (E029).
+      readOnly:
+          !_contract.isOpen || _contract.status == Contract.statusEncerrado,
+      linkedProviderIds: _contract.prestadorIds,
+      onChanged: _loadTasks,
+      onTapTask: (task) => TaskDetailSheet.showFor(
+        context,
+        taskId: task.id,
+        api: api,
+        onChanged: _loadTasks,
+      ),
     );
   }
 
