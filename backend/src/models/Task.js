@@ -13,6 +13,19 @@ class Task {
     return FLOW.indexOf(status);
   }
 
+  // 00031 (E029, AD-007): arrastar no kanban avança OU volta uma etapa (±1);
+  // pular etapa e ficar no mesmo estado são inválidos. Sair de Concluída não
+  // é transição de fluxo — segue só pela reabertura justificada (reopenTask)
+  // ou pela manutenção do gestor. Entrar em Concluída continua exigindo o
+  // caminho de conclusão (texto/checklist) na rota.
+  static isValidTransition(fromStatus, toStatus) {
+    const from = Task.flowIndex(fromStatus);
+    const to = Task.flowIndex(toStatus);
+    if (from < 0 || to < 0) return false;
+    if (fromStatus === 'Concluída') return false;
+    return Math.abs(to - from) === 1;
+  }
+
   static decorate(db, row) {
     const assignee = row.assignee_id
       ? db.get('SELECT id, name, email FROM users WHERE id = ?', [row.assignee_id])

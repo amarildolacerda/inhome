@@ -75,11 +75,25 @@ function canSeeTask(user, task, scope) {
   return true;
 }
 
-// Mover da tarefa: only the assigned (linked) prestador (FR-010).
+// Mover da tarefa: prestador só as próprias (FR-010); 00031 (E029, decisão
+// do dono) gestor/admin também movem qualquer tarefa do domínio — muda a
+// regra anterior de FR-010/E002. Visitante não move (a rota já o barra no
+// requireRole; aqui é defesa em profundidade).
 function assertMover(user, task) {
+  if (user.role === 'admin' || user.role === 'gestor') return;
   if (user.role !== 'prestador' || task.assignee_id !== user.id) {
-    const err = httpError(403, 'Only the linked prestador can move the task', 'TASK_MOVE_FORBIDDEN');
+    const err = httpError(403, 'Only admin/gestor or the assigned prestador can move the task', 'TASK_MOVE_FORBIDDEN');
     throw err;
+  }
+}
+
+// 00031 (E029, FR-007): contrato encerrado é somente leitura no kanban —
+// transição de status e conclusão são recusadas sem escrita. Reabertura,
+// decisão (approve/reject) e manutenção do gestor seguem como antes.
+function assertContractWritable(db, task) {
+  const contract = db.get('SELECT status FROM contracts WHERE id = ?', [task.contract_id]);
+  if (contract && contract.status === code('contracts.status', 'encerrado')) {
+    throw httpError(400, 'Contract encerrado is read-only', 'CONTRACT_CLOSED');
   }
 }
 
@@ -271,9 +285,12 @@ async function updateTaskFields(req, res) {
   }
 }
 
-// FR-010: sequential flow, only the linked prestador moves; Concluída
-// requires completion text (edge case: sem texto → recusa).
-// Trigger 2/4 also fires on the PATCH path to Concluída.
+// FR-010 + 00031 (E029): fluxo ±1 (avançar ou voltar uma etapa, exceto sair
+// de Concluída); gestor/admin e o prestador responsável movem; contrato
+// encerrado recusa. Concluída requires completion text (sem texto → recusa).
+// Trigger 2/4 also fires on the PATCH path to Concluída. Voltar etapa cai no
+// ramo genérico abaixo: grava histórico `origem → destino` e emite
+// task:updated como qualquer transição.
 async function updateTaskStatus(req, res) {
   try {
     const db = getDomainDb(req.user.domainId);
@@ -285,10 +302,9 @@ async function updateTaskStatus(req, res) {
       return res.status(400).json({ error: `status must be one of ${Task.FLOW.join(', ')}` });
     }
     assertMover(req.user, task);
+    assertContractWritable(db, task);
 
-    const currentIdx = Task.flowIndex(task.status);
-    const nextIdx = Task.flowIndex(next);
-    if (nextIdx !== currentIdx + 1) {
+    if (!Task.isValidTransition(task.status, next)) {
       return res.status(400).json({
         error: `Invalid flow: ${task.status} → ${next}`,
         code: 'TASK_INVALID_FLOW',
@@ -379,6 +395,9 @@ async function completeTask(req, res) {
         code: 'TASK_CONCLUSION_STATUS_REQUIRED',
       });
     }
+    // 00031 (E029, FR-007): contrato encerrado é somente leitura também na
+    // conclusão — recusa antes de qualquer escrita.
+    assertContractWritable(db, row);
     // 00028 E026 (FR-131): complete é caminho de conclusão — confere a
     // rodada antes de qualquer escrita (isenção do STF-001 no helper).
     assertChecklistRound(db, row);

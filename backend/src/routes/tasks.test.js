@@ -231,20 +231,28 @@ test('FR-010 flow+link', async () => {
   assert.match(skip.body.error, /invalid flow/i);
   assert.strictEqual(skip.body.code, 'TASK_INVALID_FLOW');
 
-  // moving backward is refused (reopen flow is the gestor's, T019)
+  // 00031 (E029): voltar uma etapa é permitido (±1) e registra histórico —
+  // antes era recusado; sair de Concluída segue só pela reabertura.
   db.run('UPDATE tasks SET status = ? WHERE id = ?', [code('tasks.status', 'Revisão'), taskId]);
   const back = await request(app)
     .patch(`/api/v2/tasks/${taskId}/status`)
     .set(as(movToken))
     .send({ status: 'Em Progresso' });
-  assert.strictEqual(back.status, 400);
+  assert.strictEqual(back.status, 200, JSON.stringify(back.body));
+  assert.strictEqual(back.body.task.status, 'Em Progresso');
+  const backHistory = db.all(
+    "SELECT note FROM task_history WHERE task_id = ? AND action = 'status'", [taskId]
+  );
+  assert.ok(backHistory.some((row) => row.note === 'Revisão → Em Progresso'), 'voltar registra histórico');
 
-  // only the assigned/linked prestador moves the task
+  // 00031 (E029): gestor também move tarefa de prestador (antes: 403) —
+  // aqui devolve a tarefa para Revisão para o restante do fluxo.
   const byGestor = await request(app)
     .patch(`/api/v2/tasks/${taskId}/status`)
     .set(as(gestorToken))
-    .send({ status: 'Concluída', text: 'feito' });
-  assert.strictEqual(byGestor.status, 403);
+    .send({ status: 'Revisão' });
+  assert.strictEqual(byGestor.status, 200, JSON.stringify(byGestor.body));
+  assert.strictEqual(byGestor.body.task.status, 'Revisão');
 
   const byOther = await request(app)
     .patch(`/api/v2/tasks/${taskId}/status`)
@@ -1723,4 +1731,116 @@ test('FR-131 STF-001 task already in Revisão at activation concludes without ro
     .send({ text: 'conclui sem rodada' });
   assert.strictEqual(done.status, 200, JSON.stringify(done.body));
   assert.strictEqual(done.body.task.status, 'Concluída');
+});
+
+
+// 00031 (E029, FR-004/FR-007): papéis e transições do kanban. Visitante não
+// move já está coberto em FR-047 acima (403 no PATCH de status).
+test('E029 kanban papéis e transições ±1', async () => {
+  const db = getDomainDb(domainId);
+  const created = await request(app)
+    .post(`/api/v2/contracts/${contractId}/tasks`)
+    .set(as(gestorToken))
+    .send({ title: 'Kanban E029', assignee_id: movId });
+  assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+  const taskId = created.body.task.id;
+
+  // Gestor move tarefa alheia (do prestador).
+  const gestorMove = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(gestorToken))
+    .send({ status: 'Em Progresso' });
+  assert.strictEqual(gestorMove.status, 200, JSON.stringify(gestorMove.body));
+  assert.strictEqual(gestorMove.body.task.status, 'Em Progresso');
+
+  // Admin também move — e voltar uma etapa persiste com histórico.
+  const adminBack = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(adminToken))
+    .send({ status: 'A Fazer' });
+  assert.strictEqual(adminBack.status, 200, JSON.stringify(adminBack.body));
+  assert.strictEqual(adminBack.body.task.status, 'A Fazer');
+  const notes = db.all(
+    "SELECT note FROM task_history WHERE task_id = ? AND action = 'status' ORDER BY id", [taskId]
+  ).map((row) => row.note);
+  assert.deepStrictEqual(notes, ['A Fazer → Em Progresso', 'Em Progresso → A Fazer']);
+
+  // Prestador não move tarefa alheia.
+  const otherMove = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(outToken))
+    .send({ status: 'Em Progresso' });
+  assert.strictEqual(otherMove.status, 403);
+  assert.strictEqual(otherMove.body.code, 'TASK_MOVE_FORBIDDEN');
+
+  // Pular etapa é recusado mesmo para o gestor, sem mudar o status.
+  const skip = await request(app)
+    .patch(`/api/v2/tasks/${taskId}/status`)
+    .set(as(gestorToken))
+    .send({ status: 'Revisão' });
+  assert.strictEqual(skip.status, 400);
+  assert.strictEqual(skip.body.code, 'TASK_INVALID_FLOW');
+  const afterSkip = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(gestorToken));
+  assert.strictEqual(afterSkip.body.task.status, 'A Fazer');
+
+  // Sair de Concluída arrastando é recusado (gestor e prestador dono);
+  // a saída segue pela reabertura justificada.
+  db.run('UPDATE tasks SET status = ? WHERE id = ?', [code('tasks.status', 'Concluída'), taskId]);
+  for (const token of [gestorToken, movToken]) {
+    const leave = await request(app)
+      .patch(`/api/v2/tasks/${taskId}/status`)
+      .set(as(token))
+      .send({ status: 'Revisão' });
+    assert.strictEqual(leave.status, 400, JSON.stringify(leave.body));
+    assert.strictEqual(leave.body.code, 'TASK_INVALID_FLOW');
+  }
+  const stillDone = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(gestorToken));
+  assert.strictEqual(stillDone.body.task.status, 'Concluída');
+});
+
+test('E029 contrato encerrado é somente leitura (transição e conclusão)', async () => {
+  const db = getDomainDb(domainId);
+  const contract = await request(app)
+    .post('/api/v2/contracts')
+    .set(as(gestorToken))
+    .send({ name: 'Encerrado E029', start_date: futureDate(-30), forecast_date: futureDate(30) });
+  assert.strictEqual(contract.status, 201, JSON.stringify(contract.body));
+  const closedContractId = contract.body.contract.id;
+  const linked = await request(app)
+    .post(`/api/v2/contracts/${closedContractId}/providers`)
+    .set(as(gestorToken))
+    .send({ user_id: movId });
+  assert.strictEqual(linked.status, 201, JSON.stringify(linked.body));
+  const created = await request(app)
+    .post(`/api/v2/contracts/${closedContractId}/tasks`)
+    .set(as(gestorToken))
+    .send({ title: 'Presa no encerrado', assignee_id: movId });
+  assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+  const taskId = created.body.task.id;
+
+  db.run('UPDATE contracts SET status = ? WHERE id = ?', [
+    code('contracts.status', 'encerrado'), closedContractId,
+  ]);
+
+  // Gestor e prestador dono: transição recusada, status intacto.
+  for (const token of [gestorToken, movToken]) {
+    const move = await request(app)
+      .patch(`/api/v2/tasks/${taskId}/status`)
+      .set(as(token))
+      .send({ status: 'Em Progresso' });
+    assert.strictEqual(move.status, 400, JSON.stringify(move.body));
+    assert.strictEqual(move.body.code, 'CONTRACT_CLOSED');
+  }
+
+  // Conclusão também é recusada no contrato encerrado.
+  db.run('UPDATE tasks SET status = ? WHERE id = ?', [code('tasks.status', 'Revisão'), taskId]);
+  const complete = await request(app)
+    .post(`/api/v2/tasks/${taskId}/complete`)
+    .set(as(movToken))
+    .send({ text: 'tentativa em contrato encerrado' });
+  assert.strictEqual(complete.status, 400, JSON.stringify(complete.body));
+  assert.strictEqual(complete.body.code, 'CONTRACT_CLOSED');
+
+  const fetched = await request(app).get(`/api/v2/tasks/${taskId}`).set(as(gestorToken));
+  assert.strictEqual(fetched.body.task.status, 'Revisão');
 });
