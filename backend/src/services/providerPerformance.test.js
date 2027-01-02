@@ -8,6 +8,7 @@ const { setupDataDir, initTestDb } = require('../support/testenv');
 setupDataDir('sddp-provider-performance-service-');
 const { app } = require('../server');
 const { getDomainDb } = require('../config/database');
+const { code } = require('../config/enums');
 
 const SYS_EMAIL = process.env.PLATFORM_ADMIN_EMAIL || 'admin@platform.local';
 const SYS_PASSWORD = process.env.PLATFORM_ADMIN_PASSWORD || 'Admin@123';
@@ -217,4 +218,113 @@ test('FR-012 page of one hundred', () => {
   assert.strictEqual(payload.page, 1);
   assert.strictEqual(payload.total, 3);
   assert.strictEqual(payload.items.length, 3);
+});
+
+
+// 00031 (E029, FR-001): indicadores operacionais por prestador. Fixture
+// própria, inserida no fim do arquivo para não perturbar os testes de nota
+// acima (total/página/ordenação). Referência 2026-11-20; janela de 30 dias
+// começa 2026-10-22, a de 90 começa 2026-08-23.
+let indicatorsSeeded = false;
+let cargaId;
+let semConcluidasId;
+
+function seedIndicators() {
+  if (indicatorsSeeded) return;
+  indicatorsSeeded = true;
+
+  function insertProvider(name, email) {
+    db.run(
+      "INSERT INTO users(name, email, password_hash, role) VALUES (?, ?, 'x', 'prestador')",
+      [name, email]
+    );
+    return db.get('SELECT id FROM users WHERE email = ?', [email]).id;
+  }
+  function insertContract(name) {
+    db.run(
+      "INSERT INTO contracts(name, start_date, forecast_date) VALUES (?, '2026-01-01', '2026-12-31')",
+      [name]
+    );
+    return db.get('SELECT id FROM contracts WHERE name = ?', [name]).id;
+  }
+  function insertIndicatorTask(contract, providerId, title, status, dueDate, completedAt, createdAt) {
+    db.run(
+      `INSERT INTO tasks(contract_id, title, status, assignee_id, due_date, completed_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [contract, title, code('tasks.status', status), providerId, dueDate, completedAt, createdAt]
+    );
+  }
+
+  cargaId = insertProvider('Carga', 'carga.perf.service@test.local');
+  const cargaContracts = ['Carga 1', 'Carga 2', 'Carga 3'].map(insertContract);
+  for (const contract of cargaContracts) {
+    db.run('INSERT INTO contract_providers(contract_id, user_id) VALUES (?, ?)', [contract, cargaId]);
+  }
+  const [c1] = cargaContracts;
+  // Aberta antiga, fora de qualquer janela, com prazo vencido: conta em
+  // abertas e em atraso mesmo assim.
+  insertIndicatorTask(c1, cargaId, 'Aberta antiga', 'Em Progresso', '2026-01-10', null, '2026-01-02T09:00:00.000Z');
+  insertIndicatorTask(c1, cargaId, 'Aberta futura', 'A Fazer', '2026-12-01', null, '2026-11-01T09:00:00.000Z');
+  insertIndicatorTask(c1, cargaId, 'Aberta sem prazo', 'Revisão', null, null, '2026-11-02T09:00:00.000Z');
+  // Concluídas nos 30 dias: no prazo (no dia), atrasada e sem prazo.
+  insertIndicatorTask(c1, cargaId, 'Concluida no prazo', 'Concluída', '2026-11-10', '2026-11-10T12:00:00.000Z', '2026-11-01T09:00:00.000Z');
+  insertIndicatorTask(c1, cargaId, 'Concluida atrasada', 'Concluída', '2026-11-05', '2026-11-08T12:00:00.000Z', '2026-11-01T09:00:00.000Z');
+  insertIndicatorTask(c1, cargaId, 'Concluida sem prazo', 'Concluída', null, '2026-11-15T12:00:00.000Z', '2026-11-01T09:00:00.000Z');
+  // Concluída há ~60 dias no prazo: só entra na janela de 90.
+  insertIndicatorTask(c1, cargaId, 'Concluida antiga', 'Concluída', '2026-09-20', '2026-09-19T12:00:00.000Z', '2026-09-01T09:00:00.000Z');
+
+  semConcluidasId = insertProvider('Sem Concluidas', 'semconcluidas.perf.service@test.local');
+  const semContract = insertContract('Sem Concluidas 1');
+  db.run('INSERT INTO contract_providers(contract_id, user_id) VALUES (?, ?)', [semContract, semConcluidasId]);
+  insertIndicatorTask(semContract, semConcluidasId, 'Aberta velha', 'A Fazer', '2026-02-01', null, '2026-01-15T09:00:00.000Z');
+}
+
+test('E029 indicadores estados distintos (30 dias)', () => {
+  seedIndicators();
+  const payload = service.computeProviderPerformance(db, query);
+  const carga = itemFor(payload, cargaId);
+  assert.deepStrictEqual(carga.indicators, {
+    contracts: 3,
+    openTasks: 3,
+    overdueTasks: 1,
+    completedInPeriod: 3,
+    onTimeRate: 50,
+  });
+});
+
+test('E029 indicadores período 90 muda concluídas e taxa, não abertas', () => {
+  seedIndicators();
+  const query90 = service.parsePerformanceQuery({ referenceDate: REFERENCE_DATE, days: 90 });
+  const carga = itemFor(service.computeProviderPerformance(db, query90), cargaId);
+  assert.deepStrictEqual(carga.indicators, {
+    contracts: 3,
+    openTasks: 3,
+    overdueTasks: 1,
+    completedInPeriod: 4,
+    onTimeRate: 67,
+  });
+});
+
+test('E029 taxa null sem concluídas com prazo; aberta antiga fora da janela conta', () => {
+  seedIndicators();
+  const payload = service.computeProviderPerformance(db, query);
+  const sem = itemFor(payload, semConcluidasId);
+  // Sem tarefa na janela da nota (hasData false), mas a carga aparece.
+  assert.strictEqual(sem.hasData, false);
+  assert.deepStrictEqual(sem.indicators, {
+    contracts: 1,
+    openTasks: 1,
+    overdueTasks: 1,
+    completedInPeriod: 0,
+    onTimeRate: null,
+  });
+  // Prestador vinculado sem tarefa alguma: zeros e taxa null, nunca 0/100.
+  const vazio = itemFor(payload, vazioId);
+  assert.deepStrictEqual(vazio.indicators, {
+    contracts: 1,
+    openTasks: 0,
+    overdueTasks: 0,
+    completedInPeriod: 0,
+    onTimeRate: null,
+  });
 });

@@ -8,6 +8,7 @@ const { setupDataDir, initTestDb } = require('../support/testenv');
 setupDataDir('sddp-provider-performance-routes-');
 const { app } = require('../server');
 const { getDomainDb } = require('../config/database');
+const { code } = require('../config/enums');
 
 const SYS_EMAIL = process.env.PLATFORM_ADMIN_EMAIL || 'admin@platform.local';
 const SYS_PASSWORD = process.env.PLATFORM_ADMIN_PASSWORD || 'Admin@123';
@@ -150,4 +151,66 @@ test('FR-012 page and query validation', async () => {
   const badPage = await getPerformance(adminA, '?page=0');
   assert.strictEqual(badPage.status, 400);
   assert.strictEqual(badPage.body.code, 'PERFORMANCE_PAGE_INVALID');
+});
+
+
+// 00031 (E029, FR-001/FR-002): bloco indicators na mesma rota/papéis da nota.
+// Roda no fim do arquivo: a massa extra não perturba os testes acima.
+test('E029 indicadores papéis: admin/gestor 200, prestador/visitante 403', async () => {
+  for (const token of [adminA, gestorA]) {
+    const res = await getPerformance(token);
+    assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+    const item = res.body.items.find((entry) => entry.providerId === providerAId);
+    assert.ok(item, 'prestador presente');
+    assert.deepStrictEqual(Object.keys(item.indicators).sort(), [
+      'completedInPeriod', 'contracts', 'onTimeRate', 'openTasks', 'overdueTasks',
+    ]);
+    assert.strictEqual(item.indicators.contracts, 1);
+  }
+
+  const prestador = await getPerformance(prestadorA);
+  assert.strictEqual(prestador.status, 403);
+  assert.strictEqual(prestador.body.items, undefined);
+
+  // Visitante do contrato semeado: convite + registro, depois 403.
+  const dbA = getDomainDb(domainA);
+  const contractId = dbA.get("SELECT id FROM contracts WHERE name = 'Contrato A'").id;
+  const invite = await request(app)
+    .post('/api/v2/invites')
+    .set(as(adminA))
+    .send({ contract_id: contractId, validity: '7d' });
+  assert.strictEqual(invite.status, 201, JSON.stringify(invite.body));
+  const reg = await request(app)
+    .post(`/api/v2/invites/${invite.body.token}/register`)
+    .send({ name: 'Visitante Perf', email: 'vis.perf.a@test.local', password: 'Secret1!' });
+  assert.strictEqual(reg.status, 201, JSON.stringify(reg.body));
+  const visitanteToken = await login('vis.perf.a@test.local', domainA);
+  const visitante = await getPerformance(visitanteToken);
+  assert.strictEqual(visitante.status, 403);
+  assert.strictEqual(visitante.body.items, undefined);
+});
+
+test('E029 indicadores período 30 x 90 muda concluídas e taxa', async () => {
+  const dbA = getDomainDb(domainA);
+  const contractId = dbA.get("SELECT id FROM contracts WHERE name = 'Contrato A'").id;
+  // Concluída atrasada há ~60 dias da referência: fora dos 30, dentro dos 90.
+  // A massa original concluiu no prazo dentro dos 30 (2026-11-14, prazo 15).
+  dbA.run(
+    `INSERT INTO tasks(contract_id, title, status, assignee_id, due_date, completed_at, created_at)
+     VALUES (?, 'Concluida antiga atrasada', ?, ?, '2026-09-20', '2026-09-21T12:00:00.000Z', '2026-09-01T09:00:00.000Z')`,
+    [contractId, code('tasks.status', 'Concluída'), providerAId]
+  );
+
+  const item30 = (await getPerformance(adminA, `?referenceDate=${REFERENCE_DATE}&days=30`))
+    .body.items.find((entry) => entry.providerId === providerAId);
+  assert.strictEqual(item30.indicators.completedInPeriod, 1);
+  assert.strictEqual(item30.indicators.onTimeRate, 100);
+
+  const item90 = (await getPerformance(adminA, `?referenceDate=${REFERENCE_DATE}&days=90`))
+    .body.items.find((entry) => entry.providerId === providerAId);
+  assert.strictEqual(item90.indicators.completedInPeriod, 2);
+  assert.strictEqual(item90.indicators.onTimeRate, 50);
+  // Abertas/atrasadas não dependem da janela.
+  assert.strictEqual(item90.indicators.openTasks, item30.indicators.openTasks);
+  assert.strictEqual(item90.indicators.overdueTasks, item30.indicators.overdueTasks);
 });

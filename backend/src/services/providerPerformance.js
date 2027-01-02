@@ -4,6 +4,11 @@
 // a fonte é o histórico de tarefas já gravado por E002/E003/E012/E017. O
 // cálculo é puro para uma mesma data de referência e nunca cruza domínios —
 // o db recebido já é o do domínio da sessão.
+// 00031 (E029): bloco `indicators` operacional ao lado da nota — agregação
+// própria (AD-001), porque abertas/atrasadas podem ser antigas e ficar fora
+// da janela que alimenta a nota.
+
+const { code } = require('../config/enums');
 
 const PAGE_SIZE = 100;
 const DEFAULT_DAYS = 30;
@@ -104,6 +109,68 @@ function performanceTasks(db, window) {
       window.startDate, window.referenceDate]
   );
 }
+
+// E029 (FR-001): indicadores operacionais por prestador numa consulta
+// agregada única (sem N+1 por contrato/prestador). Definições do plan:
+// contratos = COUNT em contract_providers; abertas = status ≠ Concluída sem
+// janela; em atraso = abertas com due_date < referência; concluídas no
+// período = completed_at na janela; taxa no prazo = concluídas no período
+// com date(completed_at) <= due_date ÷ concluídas no período com prazo
+// (percentual inteiro; null sem denominador — a tela mostra "—").
+// Status no banco é código: comparar por code('tasks.status', ...).
+// Tarefas contam pelo assignee_id, mesmo se o prestador foi desvinculado do
+// contrato depois da atribuição (carga operacional continua dele).
+function providerIndicators(db, window) {
+  const doneCode = code('tasks.status', 'Concluída');
+  const rows = db.all(
+    `SELECT u.id AS provider_id,
+            (SELECT COUNT(*) FROM contract_providers cp WHERE cp.user_id = u.id) AS contracts,
+            COALESCE(SUM(CASE WHEN t.id IS NOT NULL AND t.status <> ? THEN 1 ELSE 0 END), 0) AS open_tasks,
+            COALESCE(SUM(CASE WHEN t.id IS NOT NULL AND t.status <> ?
+                               AND t.due_date IS NOT NULL AND t.due_date < ? THEN 1 ELSE 0 END), 0) AS overdue_tasks,
+            COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL
+                               AND date(t.completed_at) BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) AS completed_in_period,
+            COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL AND t.due_date IS NOT NULL
+                               AND date(t.completed_at) BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) AS completed_with_due,
+            COALESCE(SUM(CASE WHEN t.completed_at IS NOT NULL AND t.due_date IS NOT NULL
+                               AND date(t.completed_at) BETWEEN ? AND ?
+                               AND date(t.completed_at) <= t.due_date THEN 1 ELSE 0 END), 0) AS completed_on_time
+       FROM users u
+       LEFT JOIN tasks t ON t.assignee_id = u.id
+      WHERE u.role = 'prestador'
+        AND (? IS NULL OR u.id = ?)
+      GROUP BY u.id`,
+    [
+      doneCode,
+      doneCode, window.referenceDate,
+      window.startDate, window.referenceDate,
+      window.startDate, window.referenceDate,
+      window.startDate, window.referenceDate,
+      window.providerId, window.providerId,
+    ]
+  );
+  const byProvider = new Map();
+  for (const row of rows) {
+    byProvider.set(row.provider_id, {
+      contracts: row.contracts,
+      openTasks: row.open_tasks,
+      overdueTasks: row.overdue_tasks,
+      completedInPeriod: row.completed_in_period,
+      onTimeRate: row.completed_with_due === 0
+        ? null
+        : Math.round((row.completed_on_time / row.completed_with_due) * 100),
+    });
+  }
+  return byProvider;
+}
+
+const EMPTY_INDICATORS = Object.freeze({
+  contracts: 0,
+  openTasks: 0,
+  overdueTasks: 0,
+  completedInPeriod: 0,
+  onTimeRate: null,
+});
 
 function performanceHistory(db, window) {
   return db.all(
@@ -220,10 +287,14 @@ function computeProviderPerformance(db, query = {}) {
   const providers = performanceProviders(db, window.providerId);
   const tasks = performanceTasks(db, window);
   const history = performanceHistory(db, window);
+  const indicators = providerIndicators(db, window);
 
   const allItems = providers.map((provider) => {
     const providerTasks = tasks.filter((task) => task.assignee_id === provider.id);
     const hasData = providerTasks.length > 0;
+    // E029: indicadores independem da janela da nota — prestador "sem dados"
+    // no período ainda pode carregar tarefa aberta antiga.
+    const providerIndicatorBlock = indicators.get(provider.id) || { ...EMPTY_INDICATORS };
     if (!hasData) {
       return {
         providerId: provider.id,
@@ -232,6 +303,7 @@ function computeProviderPerformance(db, query = {}) {
         score: null,
         components: null,
         occurrences: [],
+        indicators: providerIndicatorBlock,
       };
     }
     const occurrences = dedupeOccurrences(
@@ -245,6 +317,7 @@ function computeProviderPerformance(db, query = {}) {
       score: scoreFromComponents(components),
       components,
       occurrences,
+      indicators: providerIndicatorBlock,
     };
   });
 
@@ -268,6 +341,7 @@ module.exports = {
   parsePerformanceQuery,
   computeProviderPerformance,
   listPerformance,
+  providerIndicators,
   deriveProviderOccurrences,
   dedupeOccurrences,
   scoreComponents,
