@@ -17,8 +17,8 @@ de nov/2026.
 | R1 | Alertas de vigência + painel "vence primeiro" | Entregue — E004, E005, E010 |
 | R2 | Central documental do contrato | Entregue — E019, E027 (QC PASS 2026-12-29) |
 | R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
-| R4 | Acompanhamento de prestadores | Pendente |
-| R5 | Canais e automações | Pendente — WhatsApp e reajuste dependem de `PDD-008` |
+| R4 | Acompanhamento de prestadores | Spec e plan prontos — E029 (2027-01-01), implementação pendente |
+| R5 | Canais e automações | Encerrado por decisão — WhatsApp substituído pelo app próprio (E025); reajuste fora (`PDD-008`) |
 | R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC PASS 2026-12-05 |
 | R7 | Dossiê documental do prestador | Entregue — E021 |
 | R8 | Régua de notificação (frequência e canal) | Entregue — E023 (QC PASS 2026-11-26); gap registrado |
@@ -77,12 +77,16 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
   `specs/00022-importacao-acervo`, QC PASS em 2026-11-24. `PDD-007` revisada;
   `HYP-002` segue aberta até validação com uso real.
 
-## R4 — Acompanhamento de prestadores — Pendente
+## R4 — Acompanhamento de prestadores — Spec e plan prontos (E029)
 
-- Indicadores por prestador: contratos vinculados, tarefas em atraso,
-  conclusão. Usa dados já existentes (`contract_providers`, tarefas).
-- Kanban de execução por contrato (delighter citado em set/2026).
-- Extensão nova: nota de desempenho ver R9.
+- Spec `specs/00031-acompanhamento-de-prestadores/spec.md` e plan aprovados
+  em 2027-01-01; implementação é o próximo passo.
+- Indicadores por prestador na tela de desempenho (30 dias, com seletor):
+  contratos vinculados, tarefas abertas, em atraso, concluídas e taxa de
+  conclusão no prazo — agregação sobre dados existentes, sem tabela nova.
+- Kanban por contrato com arrastar entre colunas: transições validadas no
+  servidor, avanço/retorno de uma etapa, gestor também move, soltar em
+  Concluída abre o formulário de conclusão.
 
 ## R5 — Canais e automações — Pendente
 
