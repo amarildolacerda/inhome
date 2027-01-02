@@ -184,7 +184,7 @@ Nenhuma pergunta de produto bloqueante permanece: `PDQ-001` a `PDQ-009` foram re
 
 - Qual janela de alerta padrão os gestores realmente usam — 90/60/30/15 é a hipótese inicial vinda da pesquisa (EVD-002) e deve ser confirmada em uso real. Owner: usuário.
 - `HYP-005` — quem compra a ferramenta e em qual segmento. Owner: usuário.
-- `HYP-002` — se a importação de planilha é mesmo decisiva para quem sai do Excel. Owner: usuário, release seguinte.
+- `HYP-002` — se a importação de planilha é mesmo decisiva para quem sai do Excel. **Não mandatória** desde 2027-01-01 (decisão do usuário): pode retornar em outro momento, sem bloquear roadmap nem piloto.
 - Qual meta de adesão vale após os primeiros 90 dias, quando houver uso real. Owner: usuário.
 
 ## Release or Validation Approach

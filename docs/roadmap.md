@@ -16,7 +16,7 @@ de nov/2026.
 | R0 | Chat por contrato | Entregue — E016, QC PASS 2026-11-21 |
 | R1 | Alertas de vigência + painel "vence primeiro" | Entregue — E004, E005, E010 |
 | R2 | Central documental do contrato | Entregue — E019, E027 (QC PASS 2026-12-29) |
-| R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 aberta |
+| R3 | Onboarding de baixa fricção | Entregue — E020; HYP-002 não mandatória |
 | R4 | Acompanhamento de prestadores | Spec e plan prontos — E029 (2027-01-01), implementação pendente |
 | R5 | Canais e automações | Encerrado por decisão — WhatsApp substituído pelo app próprio (E025); reajuste fora (`PDD-008`) |
 | R6 | Mobile do prestador | Entregue — E025 (PWA + Web Push), QC PASS 2026-12-05 |
@@ -75,7 +75,7 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
 - Importação de planilha CSV/XLSX de contratos com mapeamento de colunas e
   upload em massa de PDFs: entregue como E020, Wave 11, feature
   `specs/00022-importacao-acervo`, QC PASS em 2026-11-24. `PDD-007` revisada;
-  `HYP-002` segue aberta até validação com uso real.
+  `HYP-002` não mandatória (2027-01-01): validação com uso real pode retornar em outro momento.
 
 ## R4 — Acompanhamento de prestadores — Spec e plan prontos (E029)
 
@@ -117,7 +117,7 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
 - Evidência: sistemasgap, Apollus (NR-01), Insoft4, GWS — todos jul–nov/2026.
 - Entregue como E021, Wave 12, feature `specs/00023-dossie-documental-do-prestador`,
   QC PASS em 2026-11-24. O checklist por finalidade ficou decidido na Clarify;
-  `PDD-008` segue pendente e `HYP-002` aberta até uso real.
+  `PDD-008` segue pendente; `HYP-002` não mandatória desde 2027-01-01.
 - Benefício: fecha o maior eixo novo da pesquisa; reduz risco trabalhista da
   contratante. Esforço: M/L. Depende de decisão de escopo: o que é
   obrigatório por tipo de serviço.
@@ -181,8 +181,7 @@ Entregue como E004 (motor de varredura, dedup e janelas), E005 (painel 90/60/
 ## Decisões a revisar antes de implementar
 
 - ~~`PDD-007` (importação CSV, R3)~~ revisada em 2026-11-23: importação
-  aprovada pelo usuário e registrada como Wave 11 (E020). `HYP-002` segue
-  aberta até validação com uso real.
+  aprovada pelo usuário e registrada como Wave 11 (E020). `HYP-002` marcada como **não mandatória** em 2027-01-01 por decisão do usuário: pode retornar em outro momento, sem bloquear roadmap nem piloto.
 - ~~`PDD-008` (WhatsApp, reajuste, mobile: R5 e R6)~~ revisada em 2026-11-25:
   WhatsApp como canal de terceiro e reajuste automático permanecem fora; o
   usuário escolheu app próprio (carrega o app web e recebe mensagens) no lugar
